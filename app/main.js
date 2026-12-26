@@ -26,7 +26,10 @@ const MIME = {
   '.ttf': 'font/ttf',
 };
 
-const POKE_MOTIONS = ['Happy', 'Show', 'CallOut', 'Shock', 'Anger', 'Sad', 'Fear', 'Attack1', 'Attack2'];
+const POKE_MOTIONS = ['Happy', 'Show', 'CallOut', 'Shock', 'Anger', 'Sad', 'Fear', 'Relax', 'Attack1', 'Attack2'];
+const STUN_CLICK_COUNT = 5;
+const STUN_CLICK_GAP_MS = 1200;
+const STUN_HOLD_MS = 3000;
 
 const IDLE_SLEEP_MS = 60000;
 const AMBIENT_IDLE_MS = 8000;
@@ -57,6 +60,8 @@ let lastInteraction = Date.now();
 let lastIdleTrigger = Date.now();
 let lastAmbient = Date.now();
 let ambientGap = randomAmbientGap();
+let pokeStreak = 0;
+let lastPokeAt = 0;
 let firstPokePending = true;
 let startupPlayed = false;
 
@@ -163,6 +168,7 @@ function playMotion(name, senderWin, opts = {}) {
   returnTimer = null;
   let dir = null;
   let holdMs = opts.holdMs || 0;
+  if (name === 'Relax' && !holdMs) holdMs = RELAX_HOLD_MS;
   let plan = null;
   if (TRAVEL_MOTIONS[name]) {
     if (noWander) {
@@ -203,8 +209,17 @@ function playMotion(name, senderWin, opts = {}) {
 
 function onPoke(win) {
   touch();
+  const now = Date.now();
+  pokeStreak = now - lastPokeAt <= STUN_CLICK_GAP_MS ? pokeStreak + 1 : 1;
+  lastPokeAt = now;
   if (state.motion === 'SleepStand') {
+    pokeStreak = 0;
     playMotion('Shock', win, { next: 'Anger' });
+    return;
+  }
+  if (pokeStreak >= STUN_CLICK_COUNT) {
+    pokeStreak = 0;
+    playMotion('Stun', win, { holdMs: STUN_HOLD_MS });
     return;
   }
   if (firstPokePending) {
@@ -267,7 +282,7 @@ function popupPetMenu(win) {
   const menu = Menu.buildFromTemplate([
     { label: '详情', click: () => ensurePanel() },
     { label: '随机动作', click: () => { touch(); playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], petWin); } },
-    { label: '不许乱动！', type: 'checkbox', checked: noWander, click: () => setNoWander(!noWander) },
+    { label: noWander ? '允许乱动' : '不许乱动！', click: () => setNoWander(!noWander) },
     { type: 'separator' },
     { label: '切换形态（普通 / 异色）', click: () => setForm(state.form === 'normal' ? 'shiny' : 'normal') },
     { label: state.pinned ? '取消置顶' : '置顶显示', click: () => togglePin() },
