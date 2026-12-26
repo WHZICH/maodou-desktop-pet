@@ -27,7 +27,7 @@ const MIME = {
 };
 
 const POKE_MOTIONS = ['Happy', 'Show', 'CallOut', 'Shock', 'Anger', 'Sad', 'Fear', 'Relax', 'Attack1', 'Attack2'];
-const STUN_CLICK_COUNT = 5;
+const STUN_CLICK_COUNT = 3;
 const STUN_CLICK_GAP_MS = 1200;
 const STUN_HOLD_MS = 3000;
 
