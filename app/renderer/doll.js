@@ -33,6 +33,10 @@ export class DollView {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(26, 1, 0.05, 30);
     this.camera.position.set(0, 0.4, 2.8);
+    this.viewCenter = new THREE.Vector3();
+    this.baseDist = 2.8;
+    this.orbit = { theta: 0, phi: 0 };
+    this.zoom = 1;
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd6c6e2, 1.45));
     const key = new THREE.DirectionalLight(0xffffff, 2.1);
@@ -164,9 +168,36 @@ export class DollView {
     const distH = ((size.y * margin) / 2) / Math.tan(vFov / 2);
     const distW = ((size.x * margin) / 2) / (Math.tan(vFov / 2) * this.camera.aspect);
     const dist = Math.max(distH, distW) + size.z / 2;
-    this.camera.position.set(center.x, center.y + size.y * 0.02, center.z + dist);
-    this.camera.lookAt(center.x, center.y, center.z);
+    this.viewCenter.copy(center);
+    this.baseDist = dist;
+    this._updateCamera();
     this.camera.updateProjectionMatrix();
+  }
+
+  _updateCamera() {
+    const d = this.baseDist / this.zoom;
+    const { theta, phi } = this.orbit;
+    const cp = Math.cos(phi);
+    this.camera.position.set(
+      this.viewCenter.x + d * Math.sin(theta) * cp,
+      this.viewCenter.y + d * Math.sin(phi),
+      this.viewCenter.z + d * Math.cos(theta) * cp,
+    );
+    this.camera.lookAt(this.viewCenter);
+  }
+
+  orbitBy(dx, dy) {
+    if (!this.loaded) return;
+    const lim = 1.0;
+    this.orbit.theta -= dx * 0.008;
+    this.orbit.phi = Math.max(-lim, Math.min(lim, this.orbit.phi + dy * 0.008));
+    this._updateCamera();
+  }
+
+  zoomBy(deltaY) {
+    if (!this.loaded) return;
+    this.zoom = Math.max(0.45, Math.min(2.6, this.zoom * Math.exp(-deltaY * 0.0012)));
+    this._updateCamera();
   }
 
   playMotion(name) {

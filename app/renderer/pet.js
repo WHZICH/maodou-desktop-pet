@@ -54,34 +54,44 @@ function setIgnore(v) {
   window.petAPI.send({ type: 'ignore-mouse', ignore: v });
 }
 
+window.addEventListener('mousedown', (e) => {
+  if (drag) return;
+  if (e.button !== 0 && e.button !== 2) return;
+  if (!view.hitTest(e.clientX, e.clientY)) return;
+  drag = { button: e.button, sx: e.screenX, sy: e.screenY, px: e.clientX, py: e.clientY, moved: false };
+});
+
 window.addEventListener('mousemove', (e) => {
   if (drag) {
     if (!drag.moved && Math.hypot(e.screenX - drag.sx, e.screenY - drag.sy) > 4) {
       drag.moved = true;
       wrap.classList.add('dragging');
-      window.petAPI.send({ type: 'drag-start', x: drag.sx, y: drag.sy });
+      if (drag.button === 2) window.petAPI.send({ type: 'drag-start', x: drag.sx, y: drag.sy });
     }
-    if (drag.moved) window.petAPI.send({ type: 'drag-move', x: e.screenX, y: e.screenY });
+    if (!drag.moved) return;
+    if (drag.button === 0) {
+      view.orbitBy(e.clientX - drag.px, e.clientY - drag.py);
+    } else {
+      window.petAPI.send({ type: 'drag-move', x: e.screenX, y: e.screenY });
+    }
+    drag.px = e.clientX;
+    drag.py = e.clientY;
     return;
   }
   setIgnore(!view.hitTest(e.clientX, e.clientY));
 });
 
-window.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  if (!view.hitTest(e.clientX, e.clientY)) return;
-  drag = { sx: e.screenX, sy: e.screenY, moved: false };
-});
-
 window.addEventListener('mouseup', (e) => {
-  if (e.button !== 0 || !drag) return;
-  const wasDrag = drag.moved;
+  if (!drag || e.button !== drag.button) return;
+  const d = drag;
   drag = null;
   wrap.classList.remove('dragging');
-  if (wasDrag) {
-    window.petAPI.send({ type: 'drag-end' });
+  if (d.button === 2) {
+    if (d.moved) window.petAPI.send({ type: 'drag-end' });
+    else window.petAPI.send({ type: 'context-menu' });
     return;
   }
+  if (d.moved) return;
   if (clickTimer) {
     clearTimeout(clickTimer);
     clickTimer = null;
@@ -94,9 +104,14 @@ window.addEventListener('mouseup', (e) => {
   }
 });
 
+window.addEventListener('wheel', (e) => {
+  if (!view.hitTest(e.clientX, e.clientY)) return;
+  e.preventDefault();
+  view.zoomBy(e.deltaY);
+}, { passive: false });
+
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  window.petAPI.send({ type: 'context-menu' });
 });
 
 window.addEventListener('mouseleave', () => {
