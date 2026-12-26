@@ -1,21 +1,29 @@
-MIT License
+学习交流许可证（非商业）
 
-Copyright (c) 2026 WHZICH
+版权所有 (c) 2026 WHZICH
+保留所有权利。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本仓库中的全部内容（包括但不限于源代码、文档、3D 模型、动作动画、贴图、头像、图标及语音素材）仅用于学习、研究与交流，不得用于任何商业用途。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+一、允许的使用方式
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. 个人学习、研究、调试和非商业性技术交流；
+2. 在非商业前提下复制、修改本仓库代码，但须保留本版权声明和本许可证；
+3. 非商业性分享本仓库时，须保留完整的版权声明、许可证及原始出处说明。
+
+二、禁止的使用方式
+
+1. 将本仓库全部或部分内容用于商业用途，包括但不限于销售、付费分发、商业产品集成、广告变现、商业服务或任何直接、间接盈利行为；
+2. 删除、修改或隐藏本版权声明与许可证；
+3. 将本仓库内容或其中素材声称为原创或用于误导性宣传；
+4. 以违反法律法规或侵犯第三方合法权益的方式使用本仓库内容。
+
+三、第三方素材声明
+
+`app/assets/` 目录下的 3D 模型、动作动画、贴图、头像、图标与语音等素材来源于《洛克王国》迪莫助手小程序，相关版权归原权利人所有。本仓库仅出于学习交流目的对其进行展示与调用，不代表对相关素材享有任何权利；如原权利人提出要求，应立即停止使用并删除相关内容。
+
+四、免责声明
+
+本仓库内容按“现状”提供，不附带任何明示或暗示的担保。因使用或无法使用本仓库内容而产生的任何直接或间接损失，作者不承担责任。
+
+如需将本仓库内容用于商业用途，须事先取得作者及原素材权利人的书面授权。
