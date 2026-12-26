@@ -40,19 +40,6 @@
     position: relative;
     -webkit-app-region: drag;
   }
-  .back {
-    width: 34px;
-    height: 34px;
-    border: none;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    cursor: pointer;
-    -webkit-app-region: no-drag;
-  }
-  .back:hover { background: rgba(0, 0, 0, .06); }
   .title {
     position: absolute;
     left: 50%;
@@ -73,15 +60,6 @@
     border: 1px solid rgba(0, 0, 0, .10);
     -webkit-app-region: no-drag;
   }
-  .capsule .dots {
-    width: 34px;
-    text-align: center;
-    font-size: 17px;
-    letter-spacing: 1px;
-    line-height: 1;
-    color: #1f1a14;
-    padding-bottom: 6px;
-  }
   .capsule button {
     width: 34px;
     height: 28px;
@@ -96,7 +74,6 @@
     padding: 0;
   }
   .capsule button:hover { background: rgba(0, 0, 0, .07); }
-  .capsule .divider { width: 1px; height: 16px; background: rgba(0, 0, 0, .14); }
 
   .page {
     flex: 1;
@@ -122,6 +99,16 @@
     gap: 8px;
   }
   .name-row { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    flex: none;
+    object-fit: cover;
+    background: radial-gradient(circle at 35% 25%, #FFF8E8, #FFE6B4);
+    border: 2px solid #FFFDF8;
+    box-shadow: 0 2px 8px rgba(190, 120, 10, .22), 0 0 0 1px rgba(196, 130, 30, .16);
+  }
   h1 {
     margin: 0;
     font-size: 24px;
@@ -311,7 +298,17 @@
   .tone.high i { background: radial-gradient(circle at 35% 30%, #DACBFF, #8B6CF2); }
   .tone.on { border-color: currentColor; }
 
-  .hint { margin: 0; text-align: center; font-size: 11.5px; color: #A08B68; }
+  .hint {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: #FFF8E9;
+    text-align: center;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #8E7754;
+  }
+  .hint-title { font-weight: 800; color: #6E5A3C; }
 </style>
 <script type="importmap">
 {
@@ -325,17 +322,8 @@
 <body>
   <div class="phone">
     <header class="topbar">
-      <button class="back" id="backBtn" title="收起面板">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M12.5 4.2 6.7 10l5.8 5.8" stroke="#2b2118" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <div class="title">炫彩详情</div>
+      <div class="title">详情面板</div>
       <div class="capsule">
-        <span class="dots">···</span>
-        <span class="divider"></span>
-        <button id="minBtn" title="最小化">─</button>
-        <span class="divider"></span>
         <button id="closeBtn" title="收起面板">
           <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
             <circle cx="7.5" cy="7.5" r="5.6" stroke="#1f1a14" stroke-width="1.6"/>
@@ -349,6 +337,7 @@
       <section class="card preview-card">
         <div class="preview-head">
           <div class="name-row">
+            <img class="avatar" id="formAvatar" src="pet://app/assets/avatars/normal.png" alt="">
             <h1>帽兜娃娃</h1>
             <span class="chip">
               <svg viewBox="0 0 16 16" fill="none">
@@ -411,7 +400,7 @@
           </div>
         </div>
 
-        <p class="hint">左键拖动移位置 · 右键拖动转视角 · 滚轮缩放 · 单击表演 · 双击开面板</p>
+        <p class="hint"><span class="hint-title">交互功能：</span>左键拖动移位置 · 右键拖动转视角 · 滚轮缩放 · 单击表演 · 双击开面板</p>
       </section>
     </main>
   </div>

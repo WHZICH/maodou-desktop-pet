@@ -23,6 +23,7 @@ const faceSel = document.getElementById('faceSel');
 const pitch = document.getElementById('pitch');
 const pitchChip = document.getElementById('pitchChip');
 const formChipText = document.getElementById('formChipText');
+const formAvatar = document.getElementById('formAvatar');
 const toneLow = document.getElementById('toneLow');
 const toneHigh = document.getElementById('toneHigh');
 const loadingEl = document.getElementById('loading');
@@ -86,6 +87,11 @@ function applyState(s) {
   if (!selectsBuilt) return;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.form === s.form));
   formChipText.textContent = s.form === 'normal' ? '普通' : '异色';
+  const avatarForm = s.form === 'shiny' ? 'shiny' : 'normal';
+  if (formAvatar.dataset.form !== avatarForm) {
+    formAvatar.dataset.form = avatarForm;
+    formAvatar.src = `pet://app/assets/avatars/${avatarForm}.png`;
+  }
   if (motionSel.value !== s.motion) motionSel.value = s.motion;
   const faceVal = s.faceOverride || MOTION_FACE[s.motion] || '';
   if (faceSel.value !== faceVal) faceSel.value = faceVal;
@@ -122,9 +128,7 @@ document.getElementById('listenBtn').addEventListener('click', () => {
   window.petAPI.send({ type: 'listen-voice' });
 });
 
-document.getElementById('backBtn').addEventListener('click', () => window.petAPI.send({ type: 'close-panel' }));
 document.getElementById('closeBtn').addEventListener('click', () => window.petAPI.send({ type: 'close-panel' }));
-document.getElementById('minBtn').addEventListener('click', () => window.petAPI.send({ type: 'minimize-panel' }));
 
 canvas.addEventListener('click', (e) => {
   if (!view.hitTest(e.clientX, e.clientY)) return;
