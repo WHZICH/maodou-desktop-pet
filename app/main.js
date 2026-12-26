@@ -80,7 +80,7 @@ function togglePin() {
 
 function popupPetMenu(win) {
   const menu = Menu.buildFromTemplate([
-    { label: '打开炫彩详情', click: () => ensurePanel() },
+    { label: '详情', click: () => ensurePanel() },
     { label: '随机动作', click: () => playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], petWin) },
     { type: 'separator' },
     { label: '切换形态（普通 / 异色）', click: () => setForm(state.form === 'normal' ? 'shiny' : 'normal') },
