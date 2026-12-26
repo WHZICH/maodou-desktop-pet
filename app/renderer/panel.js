@@ -1,4 +1,4 @@
-import { DollView, MOTION_FACE } from 'pet://app/renderer/doll.js';
+import { DollView, MOTION_FACE, SKILL_MOTIONS } from 'pet://app/renderer/doll.js';
 import { DollAudio } from 'pet://app/renderer/audio.js';
 
 const FACE_PRESETS = [
@@ -9,6 +9,12 @@ const FACE_PRESETS = [
   ['Fear', '害怕'],
   ['Shock', '惊讶'],
   ['SleepStand', '睡觉'],
+];
+
+const MOTION_ORDER = [
+  'Idle', 'Anger', 'Fear', 'Happy', 'Relax', 'Sad', 'Shock', 'Show', 'CallOut',
+  'Run', 'Walk', 'SleepStand', 'Stun', 'Attack1', 'Attack2',
+  'Skill1', 'Skill2', 'Skill3',
 ];
 
 const canvas = document.getElementById('stage');
@@ -36,11 +42,28 @@ function updatePitchUI(v) {
 }
 
 function buildSelects(m) {
-  motionSel.innerHTML = '';
+  const skillOfPart = new Map();
+  for (const [name, skill] of Object.entries(SKILL_MOTIONS)) {
+    for (const [part] of skill.parts) skillOfPart.set(part, name);
+  }
+  const entries = new Map();
   for (const mo of m.motions) {
+    const skillName = skillOfPart.get(mo.name);
+    if (skillName) {
+      if (!entries.has(skillName)) entries.set(skillName, SKILL_MOTIONS[skillName].label);
+      continue;
+    }
+    entries.set(mo.name, mo.label);
+  }
+  const ordered = [
+    ...MOTION_ORDER.filter((n) => entries.has(n)),
+    ...[...entries.keys()].filter((n) => !MOTION_ORDER.includes(n)),
+  ];
+  motionSel.innerHTML = '';
+  for (const name of ordered) {
     const opt = document.createElement('option');
-    opt.value = mo.name;
-    opt.textContent = mo.label;
+    opt.value = name;
+    opt.textContent = entries.get(name);
     motionSel.appendChild(opt);
   }
   faceSel.innerHTML = '';

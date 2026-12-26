@@ -8,6 +8,13 @@ const LOOP_MOTIONS = new Set([
 
 export const MOTION_FACE = { Show: 'SleepStand' };
 
+// 技能分动作按 起手 → 释放(循环两遍) → [衔接 → 释放(两遍)] → 收招 串成一个连贯动作
+export const SKILL_MOTIONS = {
+  Skill1: { label: '技能一', parts: [['Skill1Start', 1], ['Skill1Loop', 2], ['Skill1End', 1]] },
+  Skill2: { label: '技能二', parts: [['Skill2Start', 1], ['Skill2Loop1', 2], ['Skill2Trans', 1], ['Skill2Loop2', 2], ['Skill2End', 1]] },
+  Skill3: { label: '技能三', parts: [['Skill3Start', 1], ['Skill3Loop', 2], ['Skill3End', 1]] },
+};
+
 // Clips carry in-game root/pelvis displacement (lunges, long jumps) far larger than
 // the pet window; keep the doll roughly in place while leaving limb/ear motion intact.
 const PELVIS_LIMIT = { x: 0.15, z: 0.15, up: 0.3, down: 0.15 };
@@ -44,8 +51,10 @@ export class DollView {
     this.manifest = null;
     this.clips = new Map();
     this.current = 'Idle';
+    this.currentClip = 'Idle';
     this.currentAction = null;
     this.actions = new Set();
+    this.queue = [];
     this.faceOverride = null;
     this.faceTrack = null;
     this.pendingMotion = null;
@@ -240,17 +249,35 @@ export class DollView {
       this.pendingMotion = name;
       return;
     }
-    const clip = this.clips.get(name);
+    const skill = SKILL_MOTIONS[name];
+    if (skill) {
+      if (!skill.parts.every(([part]) => this.clips.has(part))) return;
+      this.current = name;
+      this.queue = skill.parts.slice(1);
+      this._startClip(skill.parts[0][0], skill.parts[0][1]);
+      return;
+    }
+    if (!this.clips.has(name)) return;
+    this.current = name;
+    this.queue = [];
+    this._startClip(name, LOOP_MOTIONS.has(name) ? Infinity : 1);
+  }
+
+  // plays: 1 = 播一次定格, Infinity = 无限循环, >1 = 循环指定遍数
+  _startClip(clipName, plays) {
+    const clip = this.clips.get(clipName);
     if (!clip) return;
     const action = this.mixer.clipAction(clip);
-    const loop = LOOP_MOTIONS.has(clip.name);
     action.reset();
     action.enabled = true;
     action.setEffectiveTimeScale(1);
     action.setEffectiveWeight(1);
-    if (loop) {
+    if (plays === Infinity) {
       action.setLoop(THREE.LoopRepeat, Infinity);
       action.clampWhenFinished = false;
+    } else if (plays > 1) {
+      action.setLoop(THREE.LoopRepeat, plays);
+      action.clampWhenFinished = true;
     } else {
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
@@ -262,13 +289,18 @@ export class DollView {
     action.play();
     this.actions.add(action);
     this.currentAction = action;
-    this.current = clip.name;
-    this._startFace(this.faceOverride || this._faceKeyFor(clip.name));
+    this.currentClip = clipName;
+    this._startFace(this.faceOverride || this._faceKeyFor(clipName));
   }
 
   _onActionFinished(e) {
     if (e.action !== this.currentAction) return;
     if (LOOP_MOTIONS.has(this.current)) return;
+    if (this.queue.length) {
+      const [part, plays] = this.queue.shift();
+      this._startClip(part, plays);
+      return;
+    }
     if (this.onMotionEnd) this.onMotionEnd(this.current);
     this.playMotion('Idle');
   }
@@ -281,7 +313,7 @@ export class DollView {
   setFaceOverride(name) {
     this.faceOverride = name || null;
     if (!this.loaded) return;
-    this._startFace(this.faceOverride || this._faceKeyFor(this.current));
+    this._startFace(this.faceOverride || this._faceKeyFor(this.currentClip));
   }
 
   _startFace(key) {

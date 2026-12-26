@@ -28,9 +28,25 @@ const MIME = {
 
 const POKE_MOTIONS = ['Happy', 'Show', 'CallOut', 'Shock', 'Anger', 'Sad', 'Fear', 'Attack1', 'Attack2'];
 
+const IDLE_SLEEP_MS = 60000;
+const AMBIENT_IDLE_MS = 8000;
+const AMBIENT_MIN_MS = 18000;
+const AMBIENT_MAX_MS = 40000;
+const AMBIENT_MOTIONS = ['Walk', 'Run', 'Show', 'Attack1', 'Attack2', 'Skill1', 'Skill2', 'Skill3'];
+const AMBIENT_HOLD_MS = { Walk: 2500, Run: 2300 };
+const RELAX_HOLD_MS = 6400;
+
 let petWin = null;
 let panelWin = null;
 let dragOrigin = null;
+let pendingNext = null;
+let returnTimer = null;
+let lastInteraction = Date.now();
+let lastIdleTrigger = Date.now();
+let lastAmbient = Date.now();
+let ambientGap = randomAmbientGap();
+let firstPokePending = true;
+let startupPlayed = false;
 
 const state = {
   form: 'normal',
@@ -56,14 +72,68 @@ function pushState() {
   broadcast({ type: 'state', state });
 }
 
-function playMotion(name, senderWin) {
+function randomAmbientGap() {
+  return AMBIENT_MIN_MS + Math.random() * (AMBIENT_MAX_MS - AMBIENT_MIN_MS);
+}
+
+function touch() {
+  lastInteraction = Date.now();
+}
+
+function playMotion(name, senderWin, opts = {}) {
   if (!name) return;
+  clearTimeout(returnTimer);
+  returnTimer = null;
+  pendingNext = opts.next || null;
   state.motion = name;
   state.faceOverride = null;
   broadcast({ type: 'face-override', name: null });
   pushState();
   broadcast({ type: 'play', motion: name });
   sendTo(senderWin, { type: 'voice-motion', motion: name, pitch: state.pitch });
+  if (opts.holdMs) {
+    returnTimer = setTimeout(() => {
+      returnTimer = null;
+      if (state.motion !== name) return;
+      state.motion = 'Idle';
+      pushState();
+      broadcast({ type: 'play', motion: 'Idle' });
+    }, opts.holdMs);
+  }
+}
+
+function onPoke(win) {
+  touch();
+  if (state.motion === 'SleepStand') {
+    playMotion('Shock', win, { next: 'Anger' });
+    return;
+  }
+  if (firstPokePending) {
+    firstPokePending = false;
+    if (Math.random() < 0.5) playMotion('Happy', win);
+    else playMotion('Relax', win, { holdMs: RELAX_HOLD_MS });
+    return;
+  }
+  playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], win);
+}
+
+function triggerTick() {
+  const now = Date.now();
+  if (state.motion !== 'Idle') return;
+  const idleFor = now - lastInteraction;
+  if (idleFor >= IDLE_SLEEP_MS) {
+    if (now - lastIdleTrigger >= IDLE_SLEEP_MS) {
+      lastIdleTrigger = now;
+      playMotion(Math.random() < 0.5 ? 'SleepStand' : 'Sad', petWin);
+    }
+    return;
+  }
+  if (idleFor >= AMBIENT_IDLE_MS && now - lastAmbient >= ambientGap) {
+    lastAmbient = now;
+    ambientGap = randomAmbientGap();
+    const pick = AMBIENT_MOTIONS[Math.floor(Math.random() * AMBIENT_MOTIONS.length)];
+    playMotion(pick, petWin, { holdMs: AMBIENT_HOLD_MS[pick] || 0 });
+  }
 }
 
 function setForm(form) {
@@ -81,7 +151,7 @@ function togglePin() {
 function popupPetMenu(win) {
   const menu = Menu.buildFromTemplate([
     { label: '详情', click: () => ensurePanel() },
-    { label: '随机动作', click: () => playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], petWin) },
+    { label: '随机动作', click: () => { touch(); playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], petWin); } },
     { type: 'separator' },
     { label: '切换形态（普通 / 异色）', click: () => setForm(state.form === 'normal' ? 'shiny' : 'normal') },
     { label: state.pinned ? '取消置顶' : '置顶显示', click: () => togglePin() },
@@ -186,16 +256,22 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(event.sender);
     switch (msg.type) {
       case 'hello':
+        if (!startupPlayed) {
+          startupPlayed = true;
+          playMotion('CallOut', petWin);
+        }
         sendTo(win, { type: 'state', state });
         sendTo(win, { type: 'play', motion: state.motion });
         break;
       case 'play-motion':
+        touch();
         playMotion(msg.name, win);
         break;
       case 'poke':
-        playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], win);
+        onPoke(win);
         break;
       case 'set-face': {
+        touch();
         state.faceOverride = msg.name || null;
         pushState();
         broadcast({ type: 'face-override', name: state.faceOverride });
@@ -203,20 +279,27 @@ function registerIpc() {
       }
       case 'motion-ended':
         if (state.motion === msg.motion) {
-          state.motion = 'Idle';
-          pushState();
+          if (pendingNext) {
+            playMotion(pendingNext, petWin);
+          } else {
+            state.motion = 'Idle';
+            pushState();
+          }
         }
         break;
       case 'set-form':
+        touch();
         setForm(msg.form);
         break;
       case 'set-pitch': {
+        touch();
         const v = Math.max(-100, Math.min(100, Math.round(Number(msg.value) || 0)));
         state.pitch = v;
         pushState();
         break;
       }
       case 'listen-voice':
+        touch();
         sendTo(win, { type: 'voice-main', pitch: state.pitch });
         break;
       case 'open-panel':
@@ -305,6 +388,7 @@ if (!gotLock) {
     registerIpc();
     createPetWindow();
     createPanelWindow();
+    setInterval(triggerTick, 1000);
     if (SHOT) runShot();
   });
   app.on('window-all-closed', () => app.quit());
