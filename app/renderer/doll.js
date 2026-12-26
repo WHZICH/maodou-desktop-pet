@@ -1,0 +1,297 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const LOOP_MOTIONS = new Set([
+  'Idle', 'Run', 'Walk', 'Relax', 'SleepStand', 'Stun',
+  'Skill1Loop', 'Skill2Loop1', 'Skill2Loop2', 'Skill3Loop',
+]);
+
+export class DollView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.loaded = false;
+    this.form = 'normal';
+    this.manifest = null;
+    this.clips = new Map();
+    this.current = 'Idle';
+    this.currentAction = null;
+    this.faceOverride = null;
+    this.faceTrack = null;
+    this.pendingMotion = null;
+    this.onMotionEnd = null;
+    this.faceStart = 0;
+    this.eyeFrame = 0;
+    this.mouthFrame = 0;
+    this._lastTime = performance.now();
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer = renderer;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(26, 1, 0.05, 30);
+    this.camera.position.set(0, 0.4, 2.8);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd6c6e2, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    key.position.set(0.9, 2.4, 2.8);
+    this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.75);
+    fill.position.set(-1.8, 0.9, 1.9);
+    this.scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xfff0d0, 0.55);
+    rim.position.set(-0.4, 1.6, -2.2);
+    this.scene.add(rim);
+
+    this._ro = new ResizeObserver(() => this._resize());
+    this._ro.observe(canvas);
+    this._resize();
+  }
+
+  _resize() {
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  async load(manifest) {
+    this.manifest = manifest;
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync('pet://app/assets/models/maodou.glb');
+    this.model = gltf.scene;
+    this.scene.add(this.model);
+
+    const idleClip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
+    idleClip.name = 'Idle';
+    this.clips.set('Idle', idleClip);
+
+    const extras = manifest.motions.filter((m) => m.key && m.name !== 'Idle');
+    await Promise.all(extras.map(async (m) => {
+      try {
+        const g = await loader.loadAsync(`pet://app/assets/anims/${m.name}.glb`);
+        const clip = g.animations && g.animations[0];
+        if (clip) {
+          clip.name = m.name;
+          this.clips.set(m.name, clip);
+        }
+      } catch (err) {
+        console.warn('anim load failed', m.name, err);
+      }
+    }));
+
+    const texLoader = new THREE.TextureLoader();
+    this.textures = { normal: {}, shiny: {} };
+    const jobs = [];
+    for (const form of ['normal', 'shiny']) {
+      for (const part of ['By', 'Es', 'Mh']) {
+        jobs.push(texLoader.loadAsync(`pet://app/assets/textures/${form}_${part}.png`).then((tex) => {
+          tex.flipY = false;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          if (part !== 'By') {
+            tex.generateMipmaps = false;
+            tex.minFilter = THREE.LinearFilter;
+            tex.wrapS = THREE.ClampToEdgeWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+          }
+          this.textures[form][part] = tex;
+        }));
+      }
+    }
+    await Promise.all(jobs);
+
+    this.mats = {};
+    this.model.traverse((o) => {
+      if (!o.isMesh) return;
+      const src = Array.isArray(o.material) ? o.material[0] : o.material;
+      const name = (src && src.name) || '';
+      const part = name.endsWith('_By') ? 'By' : name.endsWith('_Es') ? 'Es' : 'Mh';
+      o.frustumCulled = false;
+      o.material = this._makeMaterial(part);
+      this.mats[part] = o.material;
+    });
+
+    this.eyeTex = this.mats.Es.map;
+    this.mouthTex = this.mats.Mh.map;
+
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.mixer.addEventListener('finished', (e) => this._onActionFinished(e));
+
+    this.loaded = true;
+    this.playMotion(this.pendingMotion || 'Idle');
+    this.pendingMotion = null;
+    this.mixer.update(0);
+    this._fitCamera();
+    this._loop();
+  }
+
+  _makeMaterial(part) {
+    const map = this.textures[this.form][part];
+    if (part === 'By') {
+      return new THREE.MeshStandardMaterial({ map, roughness: 0.9, metalness: 0 });
+    }
+    return new THREE.MeshBasicMaterial({ map, alphaTest: 0.3333 });
+  }
+
+  _fitCamera() {
+    this.model.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    this.model.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const pos = o.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(pos.count / 900));
+      for (let i = 0; i < pos.count; i += step) {
+        o.getVertexPosition(i, v);
+        v.applyMatrix4(o.matrixWorld);
+        box.expandByPoint(v);
+      }
+    });
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const vFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const margin = 1.1;
+    const distH = ((size.y * margin) / 2) / Math.tan(vFov / 2);
+    const distW = ((size.x * margin) / 2) / (Math.tan(vFov / 2) * this.camera.aspect);
+    const dist = Math.max(distH, distW) + size.z / 2;
+    this.camera.position.set(center.x, center.y + size.y * 0.02, center.z + dist);
+    this.camera.lookAt(center.x, center.y, center.z);
+    this.camera.updateProjectionMatrix();
+  }
+
+  playMotion(name) {
+    if (!this.loaded) {
+      this.pendingMotion = name;
+      return;
+    }
+    const clip = this.clips.get(name);
+    if (!clip) return;
+    const prev = this.currentAction;
+    const action = this.mixer.clipAction(clip);
+    const loop = LOOP_MOTIONS.has(clip.name);
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    if (loop) {
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+    } else {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
+    if (prev && prev !== action) {
+      prev.fadeOut(0.16);
+      action.fadeIn(0.16);
+    } else {
+      action.fadeIn(0.12);
+    }
+    action.play();
+    this.currentAction = action;
+    this.current = clip.name;
+    this._startFace(this.faceOverride || this._faceKeyFor(clip.name));
+  }
+
+  _onActionFinished(e) {
+    if (e.action !== this.currentAction) return;
+    if (LOOP_MOTIONS.has(this.current)) return;
+    const ended = this.current;
+    this.currentAction = null;
+    if (this.onMotionEnd) this.onMotionEnd(ended);
+    this.playMotion('Idle');
+  }
+
+  _faceKeyFor(motion) {
+    return this.manifest.face[motion] ? motion : 'Idle';
+  }
+
+  setFaceOverride(name) {
+    this.faceOverride = name || null;
+    if (!this.loaded) return;
+    this._startFace(this.faceOverride || this._faceKeyFor(this.current));
+  }
+
+  _startFace(key) {
+    this.faceTrack = this.manifest.face[key] || this.manifest.face.Idle;
+    this.faceStart = performance.now();
+    this.eyeFrame = 0;
+    this.mouthFrame = 0;
+  }
+
+  _frameAt(keys, t) {
+    if (!keys || !keys.length) return 1;
+    const end = keys[keys.length - 1][0];
+    const tt = end > 0 ? t % end : t;
+    let f = keys[0][1];
+    for (const [ms, fr] of keys) {
+      if (tt >= ms) f = fr; else break;
+    }
+    return f;
+  }
+
+  _setFaceFrames(eye, mouth) {
+    if (eye !== this.eyeFrame) {
+      this.eyeFrame = eye;
+      const n = Math.max(1, Math.min(8, eye | 0)) - 1;
+      this.eyeTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+    }
+    if (mouth !== this.mouthFrame) {
+      this.mouthFrame = mouth;
+      const n = Math.max(1, Math.min(8, mouth | 0)) - 1;
+      this.mouthTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+    }
+  }
+
+  setForm(form) {
+    if (form !== 'normal' && form !== 'shiny') return;
+    if (this.form === form) return;
+    this.form = form;
+    if (!this.loaded) return;
+    for (const part of ['By', 'Es', 'Mh']) {
+      const mat = this.mats[part];
+      mat.map = this.textures[form][part];
+      mat.needsUpdate = true;
+    }
+    this.eyeTex = this.mats.Es.map;
+    this.mouthTex = this.mats.Mh.map;
+    this.eyeFrame = 0;
+    this.mouthFrame = 0;
+  }
+
+  hitTest(clientX, clientY) {
+    if (!this.loaded) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return false;
+    const gl = this.renderer.getContext();
+    const sx = Math.round((clientX - rect.left) * (this.canvas.width / rect.width));
+    const sy = Math.round((clientY - rect.top) * (this.canvas.height / rect.height));
+    const buf = new Uint8Array(4);
+    gl.readPixels(sx, this.canvas.height - 1 - sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    return buf[3] > 24;
+  }
+
+  _loop() {
+    const tick = () => {
+      requestAnimationFrame(tick);
+      const now = performance.now();
+      const dt = Math.min((now - this._lastTime) / 1000, 0.05);
+      this._lastTime = now;
+      if (this.loaded) {
+        this.mixer.update(dt);
+        if (this.faceTrack) {
+          const t = performance.now() - this.faceStart;
+          this._setFaceFrames(this._frameAt(this.faceTrack.eye, t), this._frameAt(this.faceTrack.mouth, t));
+        }
+      }
+      this.renderer.render(this.scene, this.camera);
+    };
+    tick();
+  }
+}

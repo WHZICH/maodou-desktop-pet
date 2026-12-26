@@ -1,0 +1,17 @@
+{
+  "name": "maodou-wawa-pet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "帽兜娃娃 3D 桌面宠物（Electron + Three.js）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "shot": "electron . --shot"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
