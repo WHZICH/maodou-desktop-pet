@@ -173,7 +173,7 @@ function playMotion(name, senderWin, opts = {}) {
       holdMs = plan.holdMs;
     }
   }
-  pendingNext = opts.next || null;
+  pendingNext = opts.next || (name === 'Walk' ? 'Show' : null);
   state.motion = name;
   state.faceOverride = null;
   activeDir = dir;
@@ -187,6 +187,12 @@ function playMotion(name, senderWin, opts = {}) {
       returnTimer = null;
       if (state.motion !== name) return;
       stopTravel();
+      if (pendingNext) {
+        const next = pendingNext;
+        pendingNext = null;
+        playMotion(next, petWin);
+        return;
+      }
       state.motion = 'Idle';
       activeDir = null;
       pushState();
