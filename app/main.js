@@ -261,6 +261,7 @@ function triggerTick() {
 function setForm(form) {
   if (form !== 'normal' && form !== 'shiny') return;
   state.form = form;
+  if (alive(petWin)) petWin.setIcon(formIcon(form));
   if (alive(panelWin)) panelWin.setIcon(formIcon(form));
   pushState();
 }
@@ -316,10 +317,10 @@ function createPetWindow() {
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
-    skipTaskbar: true,
+    skipTaskbar: false,
     alwaysOnTop: true,
     hasShadow: false,
-    icon: formIcon('normal'),
+    icon: formIcon(state.form),
     title: '毛豆桌宠',
     webPreferences: {
       preload: path.join(APP_DIR, 'preload.js'),
@@ -351,6 +352,7 @@ function createPanelWindow() {
     minimizable: true,
     fullscreenable: false,
     show: false,
+    skipTaskbar: true,
     icon: formIcon(state.form),
     title: '毛豆桌宠',
     webPreferences: {
