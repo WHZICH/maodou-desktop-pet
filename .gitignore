@@ -1,2 +1,4 @@
 _scan/
 app/node_modules/
+dist/
+avatar/
