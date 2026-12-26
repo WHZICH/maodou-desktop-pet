@@ -8,9 +8,6 @@ const FACE_PRESETS = [
   ['Sad', '难过'],
   ['Fear', '害怕'],
   ['Shock', '惊讶'],
-  ['Show', '展示'],
-  ['CallOut', '登场'],
-  ['Relax', '放松'],
   ['SleepStand', '睡觉'],
 ];
 
