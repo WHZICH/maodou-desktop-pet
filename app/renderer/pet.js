@@ -13,6 +13,7 @@ let ignoring = true;
 let drag = null;
 let clickTimer = null;
 let travelAnim = null;
+let pendingVoice = null;
 
 function travelOffset(t, tr) {
   if (t <= 0) return 0;
@@ -51,6 +52,11 @@ fetch('pet://app/data/manifest.json')
   .then(async (m) => {
     manifest = m;
     await view.load(m);
+    if (pendingVoice) {
+      const v = pendingVoice;
+      pendingVoice = null;
+      audio.playMotionVoice(v.motion, v.pitch, manifest);
+    }
   })
   .catch((err) => console.error('manifest load failed', err));
 
@@ -69,7 +75,8 @@ window.petAPI.onMessage((msg) => {
       view.setFaceOverride(msg.name);
       break;
     case 'voice-motion':
-      if (manifest) audio.playMotionVoice(msg.motion, msg.pitch, manifest);
+      if (view.loaded) audio.playMotionVoice(msg.motion, msg.pitch, manifest);
+      else pendingVoice = msg;
       break;
     case 'voice-main':
       audio.playMainVoice(msg.pitch);

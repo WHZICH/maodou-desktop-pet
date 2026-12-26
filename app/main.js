@@ -4,6 +4,13 @@ const fs = require('node:fs');
 
 const APP_DIR = __dirname;
 const SHOT = process.argv.includes('--shot');
+const ICON_DIR = path.join(APP_DIR, 'assets', 'icons');
+
+function formIcon(form) {
+  return path.join(ICON_DIR, form === 'shiny' ? 'shiny.ico' : 'normal.ico');
+}
+
+app.setAppUserModelId('com.maodou.pet');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'pet', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
@@ -254,6 +261,7 @@ function triggerTick() {
 function setForm(form) {
   if (form !== 'normal' && form !== 'shiny') return;
   state.form = form;
+  if (alive(panelWin)) panelWin.setIcon(formIcon(form));
   pushState();
 }
 
@@ -311,7 +319,8 @@ function createPetWindow() {
     skipTaskbar: true,
     alwaysOnTop: true,
     hasShadow: false,
-    title: '帽兜娃娃',
+    icon: formIcon('normal'),
+    title: '毛豆桌宠',
     webPreferences: {
       preload: path.join(APP_DIR, 'preload.js'),
       contextIsolation: true,
@@ -342,7 +351,8 @@ function createPanelWindow() {
     minimizable: true,
     fullscreenable: false,
     show: false,
-    title: '帽兜娃娃 · 炫彩详情',
+    icon: formIcon(state.form),
+    title: '毛豆桌宠',
     webPreferences: {
       preload: path.join(APP_DIR, 'preload.js'),
       contextIsolation: true,

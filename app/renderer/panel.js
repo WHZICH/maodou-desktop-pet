@@ -113,11 +113,6 @@ document.querySelectorAll('.tab').forEach((t) => {
   t.addEventListener('click', () => window.petAPI.send({ type: 'set-form', form: t.dataset.form }));
 });
 
-document.getElementById('compareBtn').addEventListener('click', () => {
-  const next = state && state.form === 'shiny' ? 'normal' : 'shiny';
-  window.petAPI.send({ type: 'set-form', form: next });
-});
-
 pitch.addEventListener('input', () => {
   const v = Number(pitch.value);
   updatePitchUI(v);
