@@ -231,12 +231,18 @@ function registerIpc() {
       case 'drag-start':
         if (alive(petWin)) {
           const [wx, wy] = petWin.getPosition();
-          dragOrigin = { x: msg.x, y: msg.y, wx, wy };
+          const [ww, wh] = petWin.getSize();
+          dragOrigin = { x: msg.x, y: msg.y, wx, wy, ww, wh };
         }
         break;
       case 'drag-move':
         if (dragOrigin && alive(petWin)) {
-          petWin.setPosition(Math.round(dragOrigin.wx + msg.x - dragOrigin.x), Math.round(dragOrigin.wy + msg.y - dragOrigin.y));
+          petWin.setBounds({
+            x: Math.round(dragOrigin.wx + msg.x - dragOrigin.x),
+            y: Math.round(dragOrigin.wy + msg.y - dragOrigin.y),
+            width: dragOrigin.ww,
+            height: dragOrigin.wh,
+          });
         }
         break;
       case 'drag-end':

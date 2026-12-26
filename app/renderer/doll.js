@@ -53,6 +53,9 @@ export class DollView {
   _resize() {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
+    if (this._w !== undefined && Math.abs(w - this._w) <= 4 && Math.abs(h - this._h) <= 4) return;
+    this._w = w;
+    this._h = h;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
