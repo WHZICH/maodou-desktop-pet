@@ -58,7 +58,11 @@ export class DollView {
     this.faceOverride = null;
     this.faceTrack = null;
     this.pendingMotion = null;
+    this.pendingDir = null;
     this.onMotionEnd = null;
+    this.yaw = 0;
+    this.targetYaw = 0;
+    this.rotCenter = null;
     this.faceStart = 0;
     this.eyeFrame = 0;
     this.mouthFrame = 0;
@@ -175,10 +179,12 @@ export class DollView {
     this.mixer.addEventListener('finished', (e) => this._onActionFinished(e));
 
     this.loaded = true;
-    this.playMotion(this.pendingMotion || 'Idle');
+    this.playMotion(this.pendingMotion || 'Idle', this.pendingDir);
     this.pendingMotion = null;
+    this.pendingDir = null;
     this.mixer.update(0);
     this._fitCamera();
+    this._applyYaw();
     this._loop();
   }
 
@@ -213,9 +219,22 @@ export class DollView {
     const distW = ((size.x * margin) / 2) / (Math.tan(vFov / 2) * this.camera.aspect);
     const dist = Math.max(distH, distW) + size.z / 2;
     this.viewCenter.copy(center);
+    this.rotCenter = { x: center.x - this.model.position.x, z: center.z - this.model.position.z };
     this.baseDist = dist;
     this._updateCamera();
     this.camera.updateProjectionMatrix();
+  }
+
+  _applyYaw() {
+    if (!this.model) return;
+    const cs = Math.cos(this.yaw);
+    const sn = Math.sin(this.yaw);
+    this.model.rotation.y = this.yaw;
+    const c = this.rotCenter;
+    if (c) {
+      // 绕身体中轴旋转，避免转身时在窗口里左右偏移
+      this.model.position.set(c.x - (c.x * cs + c.z * sn), 0, c.z - (-c.x * sn + c.z * cs));
+    }
   }
 
   _updateCamera() {
@@ -244,11 +263,13 @@ export class DollView {
     this._updateCamera();
   }
 
-  playMotion(name) {
+  playMotion(name, dir) {
     if (!this.loaded) {
       this.pendingMotion = name;
+      this.pendingDir = dir || null;
       return;
     }
+    this.targetYaw = (name === 'Walk' || name === 'Run') && dir ? Math.atan2(dir.dx, dir.dy || 0) : 0;
     const skill = SKILL_MOTIONS[name];
     if (skill) {
       if (!skill.parts.every(([part]) => this.clips.has(part))) return;
@@ -383,6 +404,12 @@ export class DollView {
       this._lastTime = now;
       if (this.loaded) {
         this.mixer.update(dt);
+        if (this.yaw !== this.targetYaw) {
+          const diff = Math.atan2(Math.sin(this.targetYaw - this.yaw), Math.cos(this.targetYaw - this.yaw));
+          if (Math.abs(diff) < 0.002) this.yaw = this.targetYaw;
+          else this.yaw += diff * (1 - Math.exp(-dt * 14));
+          this._applyYaw();
+        }
         if (this.faceTrack) {
           const t = performance.now() - this.faceStart;
           this._setFaceFrames(this._frameAt(this.faceTrack.eye, t), this._frameAt(this.faceTrack.mouth, t));

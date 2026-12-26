@@ -33,7 +33,15 @@ const AMBIENT_IDLE_MS = 8000;
 const AMBIENT_MIN_MS = 18000;
 const AMBIENT_MAX_MS = 40000;
 const AMBIENT_MOTIONS = ['Walk', 'Run', 'Show', 'Attack1', 'Attack2', 'Skill1', 'Skill2', 'Skill3'];
-const AMBIENT_HOLD_MS = { Walk: 2500, Run: 2300 };
+// 行走/奔跑播放时让桌宠窗口沿随机方向平滑移动一段距离（屏幕坐标：x 向右，y 向下）
+const TRAVEL_MOTIONS = {
+  Walk: { speed: 115, rampMs: 400, durationMs: 2500, minRoom: 60 },
+  Run: { speed: 480, rampMs: 350, durationMs: 2300, minRoom: 160 },
+};
+const TRAVEL_DIRS = [
+  { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 },
+  { x: 1, y: 1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: -1, y: -1 },
+];
 const RELAX_HOLD_MS = 6400;
 
 let petWin = null;
@@ -41,6 +49,10 @@ let panelWin = null;
 let dragOrigin = null;
 let pendingNext = null;
 let returnTimer = null;
+let activeDir = null;
+let travel = null;
+let petSize = null;
+let noWander = false;
 let lastInteraction = Date.now();
 let lastIdleTrigger = Date.now();
 let lastAmbient = Date.now();
@@ -80,25 +92,106 @@ function touch() {
   lastInteraction = Date.now();
 }
 
+function planTravel(name) {
+  const cfg = TRAVEL_MOTIONS[name];
+  if (!cfg || !alive(petWin)) return { dir: null, holdMs: cfg ? cfg.durationMs : 0, anim: null };
+  if (!petSize) {
+    const b0 = petWin.getBounds();
+    petSize = { width: b0.width, height: b0.height };
+  }
+  const b = petWin.getBounds();
+  const wa = screen.getDisplayMatching(b).workArea;
+  const room = {
+    left: Math.max(0, b.x - wa.x),
+    right: Math.max(0, wa.x + wa.width - petSize.width - b.x),
+    up: Math.max(0, b.y - wa.y),
+    down: Math.max(0, wa.y + wa.height - petSize.height - b.y),
+  };
+  const options = [];
+  for (const d of TRAVEL_DIRS) {
+    const len = Math.hypot(d.x, d.y);
+    const nx = d.x / len;
+    const ny = d.y / len;
+    let space = Infinity;
+    if (nx > 0) space = Math.min(space, room.right / nx);
+    else if (nx < 0) space = Math.min(space, room.left / -nx);
+    if (ny > 0) space = Math.min(space, room.down / ny);
+    else if (ny < 0) space = Math.min(space, room.up / -ny);
+    if (space >= cfg.minRoom) options.push({ nx, ny, space });
+  }
+  if (!options.length) return { dir: null, holdMs: cfg.durationMs, anim: null };
+  const pick = options[Math.floor(Math.random() * options.length)];
+  const v = cfg.speed;
+  const e = cfg.rampMs / 1000;
+  const wanted = Math.max(0, (cfg.durationMs / 1000 - e) * v);
+  const D = Math.min(wanted, pick.space);
+  let e1;
+  let T;
+  if (D >= v * e) {
+    e1 = e;
+    T = D / v + e;
+  } else {
+    // 距离太短时退化为三角形加减速，避免窗口冲过头
+    e1 = Math.sqrt((D * e) / v);
+    T = 2 * e1;
+  }
+  return {
+    dir: { dx: pick.nx, dy: pick.ny },
+    holdMs: Math.round(T * 1000) + 30,
+    anim: { x: b.x, y: b.y, nx: pick.nx, ny: pick.ny, D, T, e, e1, v, start: Date.now() },
+  };
+}
+
+function stopTravel() {
+  if (travel) {
+    travel = null;
+    sendTo(petWin, { type: 'travel-stop' });
+  }
+}
+
+function startTravel(anim) {
+  stopTravel();
+  if (!anim || !alive(petWin)) return;
+  travel = { width: petSize.width, height: petSize.height };
+  sendTo(petWin, { type: 'travel-start', travel: anim });
+}
+
 function playMotion(name, senderWin, opts = {}) {
   if (!name) return;
+  stopTravel();
   clearTimeout(returnTimer);
   returnTimer = null;
+  let dir = null;
+  let holdMs = opts.holdMs || 0;
+  let plan = null;
+  if (TRAVEL_MOTIONS[name]) {
+    if (noWander) {
+      holdMs = TRAVEL_MOTIONS[name].durationMs;
+    } else {
+      plan = planTravel(name);
+      dir = plan.dir;
+      holdMs = plan.holdMs;
+    }
+  }
   pendingNext = opts.next || null;
   state.motion = name;
   state.faceOverride = null;
+  activeDir = dir;
   broadcast({ type: 'face-override', name: null });
   pushState();
-  broadcast({ type: 'play', motion: name });
+  broadcast({ type: 'play', motion: name, dir });
   sendTo(senderWin, { type: 'voice-motion', motion: name, pitch: state.pitch });
-  if (opts.holdMs) {
+  if (plan) startTravel(plan.anim);
+  if (holdMs) {
     returnTimer = setTimeout(() => {
       returnTimer = null;
       if (state.motion !== name) return;
+      stopTravel();
       state.motion = 'Idle';
+      activeDir = null;
       pushState();
-      broadcast({ type: 'play', motion: 'Idle' });
-    }, opts.holdMs);
+      broadcast({ type: 'play', motion: 'Idle', dir: null });
+    }, holdMs);
   }
 }
 
@@ -132,7 +225,8 @@ function triggerTick() {
     lastAmbient = now;
     ambientGap = randomAmbientGap();
     const pick = AMBIENT_MOTIONS[Math.floor(Math.random() * AMBIENT_MOTIONS.length)];
-    playMotion(pick, petWin, { holdMs: AMBIENT_HOLD_MS[pick] || 0 });
+    const cfg = TRAVEL_MOTIONS[pick];
+    playMotion(pick, petWin, { holdMs: cfg ? cfg.durationMs : 0 });
   }
 }
 
@@ -148,10 +242,26 @@ function togglePin() {
   pushState();
 }
 
+function setNoWander(v) {
+  noWander = !!v;
+  if (!noWander) return;
+  stopTravel();
+  if (state.motion === 'Walk' || state.motion === 'Run') {
+    clearTimeout(returnTimer);
+    returnTimer = null;
+    pendingNext = null;
+    state.motion = 'Idle';
+    activeDir = null;
+    pushState();
+    broadcast({ type: 'play', motion: 'Idle', dir: null });
+  }
+}
+
 function popupPetMenu(win) {
   const menu = Menu.buildFromTemplate([
     { label: '详情', click: () => ensurePanel() },
     { label: '随机动作', click: () => { touch(); playMotion(POKE_MOTIONS[Math.floor(Math.random() * POKE_MOTIONS.length)], petWin); } },
+    { label: '不许乱动！', type: 'checkbox', checked: noWander, click: () => setNoWander(!noWander) },
     { type: 'separator' },
     { label: '切换形态（普通 / 异色）', click: () => setForm(state.form === 'normal' ? 'shiny' : 'normal') },
     { label: state.pinned ? '取消置顶' : '置顶显示', click: () => togglePin() },
@@ -261,7 +371,7 @@ function registerIpc() {
           playMotion('CallOut', petWin);
         }
         sendTo(win, { type: 'state', state });
-        sendTo(win, { type: 'play', motion: state.motion });
+        sendTo(win, { type: 'play', motion: state.motion, dir: activeDir });
         break;
       case 'play-motion':
         touch();
@@ -283,6 +393,7 @@ function registerIpc() {
             playMotion(pendingNext, petWin);
           } else {
             state.motion = 'Idle';
+            activeDir = null;
             pushState();
           }
         }
@@ -311,7 +422,18 @@ function registerIpc() {
       case 'minimize-panel':
         if (alive(panelWin)) panelWin.minimize();
         break;
+      case 'travel-move':
+        if (travel && alive(petWin)) {
+          petWin.setBounds({
+            x: Math.round(Number(msg.x) || 0),
+            y: Math.round(Number(msg.y) || 0),
+            width: travel.width,
+            height: travel.height,
+          });
+        }
+        break;
       case 'drag-start':
+        stopTravel();
         if (alive(petWin)) {
           const [wx, wy] = petWin.getPosition();
           const [ww, wh] = petWin.getSize();

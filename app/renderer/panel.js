@@ -137,7 +137,7 @@ window.petAPI.onMessage((msg) => {
       applyState(msg.state);
       break;
     case 'play':
-      view.playMotion(msg.motion);
+      view.playMotion(msg.motion, msg.dir);
       break;
     case 'face-override':
       view.setFaceOverride(msg.name);

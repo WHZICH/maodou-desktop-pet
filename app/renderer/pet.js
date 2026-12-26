@@ -12,6 +12,39 @@ let state = null;
 let ignoring = true;
 let drag = null;
 let clickTimer = null;
+let travelAnim = null;
+
+function travelOffset(t, tr) {
+  if (t <= 0) return 0;
+  if (t >= tr.T) return tr.D;
+  const accel = tr.v / tr.e;
+  if (t < tr.e1) return 0.5 * accel * t * t;
+  if (t > tr.T - tr.e1) {
+    const r = tr.T - t;
+    return tr.D - 0.5 * accel * r * r;
+  }
+  const peakS = 0.5 * accel * tr.e1 * tr.e1;
+  return peakS + accel * tr.e1 * (t - tr.e1);
+}
+
+// 用 rAF 逐帧驱动窗口位置，跟随显示器刷新率，窗口移动更顺滑
+function travelTick(tr) {
+  if (travelAnim !== tr) return;
+  const t = (Date.now() - tr.start) / 1000;
+  const s = travelOffset(t, tr);
+  const nx = Math.round(tr.x + tr.nx * s);
+  const ny = Math.round(tr.y + tr.ny * s);
+  if (nx !== tr.lastX || ny !== tr.lastY) {
+    tr.lastX = nx;
+    tr.lastY = ny;
+    window.petAPI.send({ type: 'travel-move', x: nx, y: ny });
+  }
+  if (t >= tr.T) {
+    travelAnim = null;
+    return;
+  }
+  requestAnimationFrame(() => travelTick(tr));
+}
 
 fetch('pet://app/data/manifest.json')
   .then((r) => r.json())
@@ -30,7 +63,7 @@ window.petAPI.onMessage((msg) => {
       break;
     }
     case 'play':
-      view.playMotion(msg.motion);
+      view.playMotion(msg.motion, msg.dir);
       break;
     case 'face-override':
       view.setFaceOverride(msg.name);
@@ -40,6 +73,18 @@ window.petAPI.onMessage((msg) => {
       break;
     case 'voice-main':
       audio.playMainVoice(msg.pitch);
+      break;
+    case 'travel-start':
+      if (msg.travel) {
+        const tr = msg.travel;
+        travelAnim = tr;
+        tr.lastX = tr.x;
+        tr.lastY = tr.y;
+        requestAnimationFrame(() => travelTick(tr));
+      }
+      break;
+    case 'travel-stop':
+      travelAnim = null;
       break;
     default:
       break;
