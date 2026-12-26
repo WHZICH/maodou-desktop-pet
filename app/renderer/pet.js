@@ -66,10 +66,10 @@ window.addEventListener('mousemove', (e) => {
     if (!drag.moved && Math.hypot(e.screenX - drag.sx, e.screenY - drag.sy) > 4) {
       drag.moved = true;
       wrap.classList.add('dragging');
-      if (drag.button === 2) window.petAPI.send({ type: 'drag-start', x: drag.sx, y: drag.sy });
+      if (drag.button === 0) window.petAPI.send({ type: 'drag-start', x: drag.sx, y: drag.sy });
     }
     if (!drag.moved) return;
-    if (drag.button === 0) {
+    if (drag.button === 2) {
       view.orbitBy(e.clientX - drag.px, e.clientY - drag.py);
     } else {
       window.petAPI.send({ type: 'drag-move', x: e.screenX, y: e.screenY });
@@ -86,22 +86,22 @@ window.addEventListener('mouseup', (e) => {
   const d = drag;
   drag = null;
   wrap.classList.remove('dragging');
-  if (d.button === 2) {
+  if (d.button === 0) {
     if (d.moved) window.petAPI.send({ type: 'drag-end' });
-    else window.petAPI.send({ type: 'context-menu' });
+    else if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+      window.petAPI.send({ type: 'open-panel' });
+    } else {
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        window.petAPI.send({ type: 'poke' });
+      }, 230);
+    }
     return;
   }
   if (d.moved) return;
-  if (clickTimer) {
-    clearTimeout(clickTimer);
-    clickTimer = null;
-    window.petAPI.send({ type: 'open-panel' });
-  } else {
-    clickTimer = setTimeout(() => {
-      clickTimer = null;
-      window.petAPI.send({ type: 'poke' });
-    }, 230);
-  }
+  window.petAPI.send({ type: 'context-menu' });
 });
 
 window.addEventListener('wheel', (e) => {
