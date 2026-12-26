@@ -6,6 +6,34 @@ const LOOP_MOTIONS = new Set([
   'Skill1Loop', 'Skill2Loop1', 'Skill2Loop2', 'Skill3Loop',
 ]);
 
+// Clips carry in-game root/pelvis displacement (lunges, long jumps) far larger than
+// the pet window; keep the doll roughly in place while leaving limb/ear motion intact.
+const PELVIS_LIMIT = { x: 0.15, z: 0.15, up: 0.3, down: 0.15 };
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function neutralizeRootMotion(clip, pelvisBase) {
+  for (const track of clip.tracks) {
+    if (track.name === 'Root.position') {
+      const [x, y, z] = track.values;
+      for (let i = 0; i < track.values.length; i += 3) {
+        track.values[i] = x;
+        track.values[i + 1] = y;
+        track.values[i + 2] = z;
+      }
+    } else if (track.name === 'Bip001.position' && pelvisBase) {
+      const [bx, by, bz] = pelvisBase;
+      for (let i = 0; i < track.values.length; i += 3) {
+        track.values[i] = bx + clamp(track.values[i] - bx, -PELVIS_LIMIT.x, PELVIS_LIMIT.x);
+        track.values[i + 1] = by + clamp(track.values[i + 1] - by, -PELVIS_LIMIT.down, PELVIS_LIMIT.up);
+        track.values[i + 2] = bz + clamp(track.values[i + 2] - bz, -PELVIS_LIMIT.z, PELVIS_LIMIT.z);
+      }
+    }
+  }
+}
+
 export class DollView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -15,6 +43,7 @@ export class DollView {
     this.clips = new Map();
     this.current = 'Idle';
     this.currentAction = null;
+    this.actions = new Set();
     this.faceOverride = null;
     this.faceTrack = null;
     this.pendingMotion = null;
@@ -76,6 +105,9 @@ export class DollView {
 
     const idleClip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
     idleClip.name = 'Idle';
+    const pelvisTrack = idleClip.tracks.find((t) => t.name === 'Bip001.position');
+    const pelvisBase = pelvisTrack ? pelvisTrack.values.slice(0, 3) : null;
+    neutralizeRootMotion(idleClip, pelvisBase);
     this.clips.set('Idle', idleClip);
 
     const extras = manifest.motions.filter((m) => m.key && m.name !== 'Idle');
@@ -85,6 +117,7 @@ export class DollView {
         const clip = g.animations && g.animations[0];
         if (clip) {
           clip.name = m.name;
+          neutralizeRootMotion(clip, pelvisBase);
           this.clips.set(m.name, clip);
         }
       } catch (err) {
@@ -207,7 +240,6 @@ export class DollView {
     }
     const clip = this.clips.get(name);
     if (!clip) return;
-    const prev = this.currentAction;
     const action = this.mixer.clipAction(clip);
     const loop = LOOP_MOTIONS.has(clip.name);
     action.reset();
@@ -221,13 +253,12 @@ export class DollView {
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
     }
-    if (prev && prev !== action) {
-      prev.fadeOut(0.16);
-      action.fadeIn(0.16);
-    } else {
-      action.fadeIn(0.12);
+    for (const other of this.actions) {
+      if (other !== action) other.fadeOut(0.16);
     }
+    action.fadeIn(0.16);
     action.play();
+    this.actions.add(action);
     this.currentAction = action;
     this.current = clip.name;
     this._startFace(this.faceOverride || this._faceKeyFor(clip.name));
@@ -236,9 +267,7 @@ export class DollView {
   _onActionFinished(e) {
     if (e.action !== this.currentAction) return;
     if (LOOP_MOTIONS.has(this.current)) return;
-    const ended = this.current;
-    this.currentAction = null;
-    if (this.onMotionEnd) this.onMotionEnd(ended);
+    if (this.onMotionEnd) this.onMotionEnd(this.current);
     this.playMotion('Idle');
   }
 
