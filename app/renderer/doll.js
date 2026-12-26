@@ -6,6 +6,8 @@ const LOOP_MOTIONS = new Set([
   'Skill1Loop', 'Skill2Loop1', 'Skill2Loop2', 'Skill3Loop',
 ]);
 
+export const MOTION_FACE = { Show: 'SleepStand' };
+
 // Clips carry in-game root/pelvis displacement (lunges, long jumps) far larger than
 // the pet window; keep the doll roughly in place while leaving limb/ear motion intact.
 const PELVIS_LIMIT = { x: 0.15, z: 0.15, up: 0.3, down: 0.15 };
@@ -272,7 +274,8 @@ export class DollView {
   }
 
   _faceKeyFor(motion) {
-    return this.manifest.face[motion] ? motion : 'Idle';
+    const key = MOTION_FACE[motion] || motion;
+    return this.manifest.face[key] ? key : 'Idle';
   }
 
   setFaceOverride(name) {

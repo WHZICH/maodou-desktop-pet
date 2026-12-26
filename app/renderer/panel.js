@@ -1,4 +1,4 @@
-import { DollView } from 'pet://app/renderer/doll.js';
+import { DollView, MOTION_FACE } from 'pet://app/renderer/doll.js';
 import { DollAudio } from 'pet://app/renderer/audio.js';
 
 const FACE_PRESETS = [
@@ -64,7 +64,7 @@ function applyState(s) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.form === s.form));
   formChipText.textContent = s.form === 'normal' ? '普通' : '异色';
   if (motionSel.value !== s.motion) motionSel.value = s.motion;
-  const faceVal = s.faceOverride || '';
+  const faceVal = s.faceOverride || MOTION_FACE[s.motion] || '';
   if (faceSel.value !== faceVal) faceSel.value = faceVal;
   if (document.activeElement !== pitch) {
     pitch.value = s.pitch;
