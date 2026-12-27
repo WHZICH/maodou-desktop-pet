@@ -1,4 +1,4 @@
-import { DollView, MOTION_FACE, SKILL_MOTIONS } from 'pet://app/renderer/doll.js';
+import { DollView, motionFace, SKILL_MOTIONS } from 'pet://app/renderer/doll.js';
 import { DollAudio } from 'pet://app/renderer/audio.js';
 import { speciesInfo } from 'pet://app/renderer/species.js';
 
@@ -25,6 +25,7 @@ const pitch = document.getElementById('pitch');
 const pitchChip = document.getElementById('pitchChip');
 const formChipText = document.getElementById('formChipText');
 const formAvatar = document.getElementById('formAvatar');
+const avatarPicker = document.getElementById('avatarPicker');
 const petName = document.getElementById('petName');
 const petNameText = document.getElementById('petNameText');
 const speciesPicker = document.getElementById('speciesPicker');
@@ -94,6 +95,13 @@ function applyState(s) {
     o.classList.toggle('active', on);
     o.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  const formKey = s.form === 'shiny' ? 'shiny' : 'normal';
+  document.querySelectorAll('.avatar-option').forEach((o) => {
+    o.hidden = o.dataset.form !== formKey;
+    const on = o.dataset.species === info.id && o.dataset.form === formKey;
+    o.classList.toggle('active', on);
+    o.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
   document.querySelectorAll('.tab[data-form]').forEach((t) => {
     t.classList.toggle('active', t.dataset.form === s.form);
   });
@@ -102,7 +110,7 @@ function applyState(s) {
   const avatarSrc = `pet://app/assets/avatars/${info.id}_${s.form === 'shiny' ? 'shiny' : 'normal'}.png`;
   if (formAvatar.getAttribute('src') !== avatarSrc) formAvatar.src = avatarSrc;
   if (motionSel.value !== s.motion) motionSel.value = s.motion;
-  const faceVal = s.faceOverride || MOTION_FACE[s.motion] || '';
+  const faceVal = s.faceOverride || motionFace(s.species, s.motion) || '';
   if (faceSel.value !== faceVal) faceSel.value = faceVal;
   if (document.activeElement !== pitch) {
     pitch.value = s.pitch;
@@ -123,9 +131,38 @@ function setSpeciesMenu(open) {
   petName.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
+function setAvatarMenu(open) {
+  avatarPicker.classList.toggle('open', open);
+  formAvatar.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
 petName.addEventListener('click', (e) => {
   e.stopPropagation();
+  setAvatarMenu(false);
   setSpeciesMenu(!speciesPicker.classList.contains('open'));
+});
+
+formAvatar.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setSpeciesMenu(false);
+  setAvatarMenu(!avatarPicker.classList.contains('open'));
+});
+
+formAvatar.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    setSpeciesMenu(false);
+    setAvatarMenu(!avatarPicker.classList.contains('open'));
+  }
+});
+
+document.querySelectorAll('.avatar-option').forEach((o) => {
+  o.addEventListener('click', () => {
+    setAvatarMenu(false);
+    if (!state) return;
+    if (state.species !== o.dataset.species) window.petAPI.send({ type: 'set-species', species: o.dataset.species });
+    if (state.form !== o.dataset.form) window.petAPI.send({ type: 'set-form', form: o.dataset.form });
+  });
 });
 
 petName.addEventListener('keydown', (e) => {
@@ -145,10 +182,14 @@ document.querySelectorAll('.species-option').forEach((o) => {
 
 document.addEventListener('click', (e) => {
   if (!speciesPicker.contains(e.target)) setSpeciesMenu(false);
+  if (!avatarPicker.contains(e.target)) setAvatarMenu(false);
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') setSpeciesMenu(false);
+  if (e.key === 'Escape') {
+    setSpeciesMenu(false);
+    setAvatarMenu(false);
+  }
 });
 
 document.querySelectorAll('.tab[data-form]').forEach((t) => {

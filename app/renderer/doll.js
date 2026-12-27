@@ -7,7 +7,14 @@ const LOOP_MOTIONS = new Set([
   'Skill1Loop', 'Skill2Loop1', 'Skill2Loop2', 'Skill3Loop',
 ]);
 
-export const MOTION_FACE = { Show: 'SleepStand' };
+export const MOTION_FACE = {
+  daer: { Show: 'Happy' },
+  maodou: { Show: 'SleepStand' },
+};
+
+export function motionFace(species, motion) {
+  return (MOTION_FACE[species] || {})[motion] || null;
+}
 
 // 技能分动作按 起手 → 释放(循环两遍) → [衔接 → 释放(两遍)] → 收招 串成一个连贯动作
 export const SKILL_MOTIONS = {
@@ -423,7 +430,7 @@ export class DollView {
   }
 
   _faceKeyFor(motion) {
-    const key = MOTION_FACE[motion] || motion;
+    const key = motionFace(this.rig.id, motion) || motion;
     return this.rig.manifest.face[key] ? key : 'Idle';
   }
 
