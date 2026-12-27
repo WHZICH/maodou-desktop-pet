@@ -263,6 +263,16 @@ export class DollView {
     this._updateCamera();
   }
 
+  resetView() {
+    this.orbit.theta = 0;
+    this.orbit.phi = 0;
+    this.zoom = 1;
+    this.targetYaw = 0;
+    this.yaw = 0;
+    if (this.loaded) this._applyYaw();
+    this._updateCamera();
+  }
+
   playMotion(name, dir) {
     if (!this.loaded) {
       this.pendingMotion = name;
@@ -311,7 +321,7 @@ export class DollView {
     this.actions.add(action);
     this.currentAction = action;
     this.currentClip = clipName;
-    this._startFace(this.faceOverride || this._faceKeyFor(clipName));
+    this._startFace(this.faceOverride || this._faceKeyFor(clipName), !!this.faceOverride);
   }
 
   _onActionFinished(e) {
@@ -334,11 +344,34 @@ export class DollView {
   setFaceOverride(name) {
     this.faceOverride = name || null;
     if (!this.loaded) return;
-    this._startFace(this.faceOverride || this._faceKeyFor(this.currentClip));
+    this._startFace(this.faceOverride || this._faceKeyFor(this.currentClip), !!this.faceOverride);
   }
 
-  _startFace(key) {
-    this.faceTrack = this.manifest.face[key] || this.manifest.face.Idle;
+  _steadyTrack(keys) {
+    if (!keys || !keys.length) return null;
+    const end = keys[keys.length - 1][0];
+    const spans = new Map();
+    for (let i = 0; i < keys.length; i++) {
+      const [start, frame] = keys[i];
+      const next = i + 1 < keys.length ? keys[i + 1][0] : end;
+      if (next > start) spans.set(frame, (spans.get(frame) || 0) + (next - start));
+    }
+    let best = keys[0][1];
+    let bestSpan = -1;
+    for (const [frame, span] of spans) {
+      if (span > bestSpan) {
+        bestSpan = span;
+        best = frame;
+      }
+    }
+    return [[0, best]];
+  }
+
+  _startFace(key, hold = false) {
+    const track = this.manifest.face[key] || this.manifest.face.Idle;
+    this.faceTrack = hold
+      ? { eye: this._steadyTrack(track.eye), mouth: this._steadyTrack(track.mouth) }
+      : track;
     this.faceStart = performance.now();
     this.eyeFrame = 0;
     this.mouthFrame = 0;

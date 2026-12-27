@@ -1,7 +1,7 @@
 {
   "name": "maodou-wawa-pet",
   "productName": "毛豆桌宠",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "毛豆桌宠 3D 桌面宠物（Electron + Three.js）",
   "main": "main.js",

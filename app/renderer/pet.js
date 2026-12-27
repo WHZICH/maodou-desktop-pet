@@ -81,6 +81,9 @@ window.petAPI.onMessage((msg) => {
     case 'voice-main':
       audio.playMainVoice(msg.pitch);
       break;
+    case 'reset-view':
+      view.resetView();
+      break;
     case 'travel-start':
       if (msg.travel) {
         const tr = msg.travel;

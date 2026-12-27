@@ -294,6 +294,7 @@ function popupPetMenu(win) {
     { label: noWander ? '允许乱动' : '不许乱动！', click: () => setNoWander(!noWander) },
     { type: 'separator' },
     { label: '切换形态（普通 / 异色）', click: () => setForm(state.form === 'normal' ? 'shiny' : 'normal') },
+    { label: '一键更正视角', click: () => { touch(); broadcast({ type: 'reset-view' }); } },
     { label: state.pinned ? '取消置顶' : '置顶显示', click: () => togglePin() },
     { type: 'separator' },
     { label: '退出桌宠', click: () => app.quit() },
@@ -494,6 +495,10 @@ function registerIpc() {
         break;
       case 'toggle-pin':
         togglePin();
+        break;
+      case 'reset-view':
+        touch();
+        broadcast({ type: 'reset-view' });
         break;
       case 'quit':
         app.quit();
