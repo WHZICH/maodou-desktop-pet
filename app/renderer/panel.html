@@ -118,6 +118,22 @@
     cursor: pointer;
   }
   .species-trigger:hover { background: rgba(255, 176, 40, .18); }
+  .species-trigger .boss-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #5EB8FF, #3D7CF5);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    line-height: 1;
+    margin-left: 5px;
+    flex: none;
+  }
+  .species-trigger .boss-badge[hidden] { display: none; }
   .species-trigger .caret {
     width: 16px;
     height: 16px;
@@ -159,6 +175,21 @@
     text-align: left;
     white-space: nowrap;
   }
+  .species-label { display: inline-flex; align-items: center; gap: 6px; }
+  .boss-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(70, 145, 255, .14);
+    color: #2F73D9;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    white-space: nowrap;
+  }
+  .species-option.active .boss-tag { background: rgba(255, 255, 255, .28); color: #fff; }
   .species-option:hover { background: #FFF1D6; }
   .species-option.active {
     color: #fff;
@@ -183,13 +214,13 @@
     position: absolute;
     top: calc(100% + 8px);
     left: -4px;
-    width: 296px;
+    width: 360px;
     padding: 8px;
     border-radius: 16px;
     background: #FFFDF8;
     box-shadow: 0 10px 26px rgba(150, 90, 10, .28), 0 0 0 1px rgba(196, 130, 30, .18);
     display: none;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 6px;
     z-index: 35;
   }
@@ -219,6 +250,21 @@
     box-shadow: 0 2px 6px rgba(190, 120, 10, .2), 0 0 0 1px rgba(196, 130, 30, .16);
   }
   .avatar-option[hidden] { display: none; }
+  .avatar-option .avatar-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(70, 145, 255, .14);
+    color: #2F73D9;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .avatar-option.active .avatar-tag { background: rgba(255, 255, 255, .28); color: #fff; }
   .avatar-option:hover { background: #FFF1D6; }
   .avatar-option.active { background: linear-gradient(135deg, #FFB53F, #FF9A1F); color: #fff; }
   .avatar-option.active img { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(150, 80, 10, .35); }
@@ -457,10 +503,20 @@
                 <img src="pet://app/assets/avatars/xueying_shiny.png" alt="">
                 <span>雪影娃娃</span>
               </button>
+              <button class="avatar-option" type="button" role="option" data-species="bingling" data-form="normal">
+                <img src="pet://app/assets/avatars/bingling_normal.png" alt="">
+                <span>雪影冰灵</span>
+                <span class="avatar-tag">首领形态</span>
+              </button>
+              <button class="avatar-option" type="button" role="option" data-species="bingling" data-form="shiny">
+                <img src="pet://app/assets/avatars/bingling_shiny.png" alt="">
+                <span>雪影冰灵</span>
+                <span class="avatar-tag">首领形态</span>
+              </button>
             </div>
             </div>
             <div class="species-picker" id="speciesPicker">
-              <h1 id="petName" class="species-trigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false"><span id="petNameText">帽兜娃娃</span>
+              <h1 id="petName" class="species-trigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false"><span id="petNameText">帽兜娃娃</span><span id="petTag" class="boss-badge" hidden></span>
                 <svg class="caret" viewBox="0 0 16 16" fill="none">
                   <path d="M3.5 6 8 10.5 12.5 6" stroke="#3a2d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -476,6 +532,10 @@
                 </button>
                 <button class="species-option" type="button" role="option" data-species="xueying">
                   <span>雪影娃娃</span>
+                  <svg class="check" viewBox="0 0 16 16" fill="none"><path d="M3 8.4 6.4 11.8 13 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="species-option" type="button" role="option" data-species="bingling">
+                  <span class="species-label"><span>雪影冰灵</span><span class="boss-tag">首领形态</span></span>
                   <svg class="check" viewBox="0 0 16 16" fill="none"><path d="M3 8.4 6.4 11.8 13 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>

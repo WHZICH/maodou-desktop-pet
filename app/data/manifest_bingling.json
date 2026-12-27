@@ -1,0 +1,1078 @@
+{
+  "id": 5013,
+  "model": "chroma-model/v1/fc4e31a6668fbd8fa1d16731a3dc9e9fa36802dfc47cd9034b57e353e1a13646.glb",
+  "materials": {
+    "MI_Ice_DouMaoBo_001_Mh": {
+      "base_color": "chroma-model/v1/4ee30909b22297282d2cbcb4e6b4b684ee774fb515dd7b9680fbf2de368c7474.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "mouth",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_Dynamic1": {
+      "base_color": "chroma-model/v1/c7c0a54072f931c5da48d26418c253d441082c9b3c03577cbbd401c4ea313be1.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "dynamic1",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_Es": {
+      "base_color": "chroma-model/v1/c1d5490753571b8a9baa7732bdace9b7749f016a38a6e725b24d6e9e798bd475.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "eye",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": true
+    },
+    "MI_Ice_DouMaoBo_001_By": {
+      "base_color": "chroma-model/v1/0412b5b4177b53cfc47f3fa475038c010a539cfcc87b9040a7a4121b0e0e7220.png",
+      "mask_alpha": false,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "glassy_star_tiling": 9,
+      "glassy_params": [
+        1.3,
+        100,
+        0.5,
+        0,
+        0.1,
+        0.1,
+        0.35,
+        1.2,
+        0.4,
+        8,
+        1
+      ],
+      "glassy_rim": [
+        0.8438,
+        0.9611,
+        1,
+        1.5
+      ],
+      "mat_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "rim_intensity": 0.2,
+      "glassy_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_By1": {
+      "base_color": "chroma-model/v1/0412b5b4177b53cfc47f3fa475038c010a539cfcc87b9040a7a4121b0e0e7220.png",
+      "mask_alpha": false,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "glassy_star_tiling": 9,
+      "glassy_params": [
+        1.3,
+        100,
+        0.5,
+        0,
+        0.1,
+        0.1,
+        0.35,
+        1.2,
+        0.4,
+        8,
+        1
+      ],
+      "glassy_rim": [
+        0.8438,
+        0.9611,
+        1,
+        1.5
+      ],
+      "mat_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "rim_intensity": 0.2,
+      "glassy_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "opacity": 1,
+      "face_mesh": false
+    }
+  },
+  "shinyMaterials": {
+    "MI_Ice_DouMaoBo_001_Mh": {
+      "base_color": "chroma-model/v1/871d1e73f5138792b814071f59efe8c83bbb394ea54b6a18fdf5ed4d0b19333b.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "mouth",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_Dynamic1": {
+      "base_color": "chroma-model/v1/6a34b9d4237e2aa27edb58995e2d6c53c317354ca916eb99180f07035b772749.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "dynamic1",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_Es": {
+      "base_color": "chroma-model/v1/48d8320f0adf5ada8a30b6584a1d0a7e5d02a5b440b3fe2bfb026ee158e0d171.png",
+      "mask_alpha": true,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "face_track": "eye",
+      "rim_intensity": 0,
+      "opacity": 1,
+      "face_mesh": true
+    },
+    "MI_Ice_DouMaoBo_001_By": {
+      "base_color": "chroma-model/v1/3f075f9c7761c5d10dd66dc6e910cd57bc88a96cd84e9a0f47dc6cc484e2fe23.png",
+      "mask_alpha": false,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "glassy_star_tiling": 5.2,
+      "glassy_params": [
+        1.3,
+        100,
+        0.5,
+        0,
+        0.1,
+        0.1,
+        0.35,
+        1.2,
+        0.4,
+        8,
+        1
+      ],
+      "glassy_rim": [
+        0.8438,
+        0.9611,
+        1,
+        1.5
+      ],
+      "mat_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "rim_intensity": 0.2,
+      "glassy_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "opacity": 1,
+      "face_mesh": false
+    },
+    "MI_Ice_DouMaoBo_001_By1": {
+      "base_color": "chroma-model/v1/3f075f9c7761c5d10dd66dc6e910cd57bc88a96cd84e9a0f47dc6cc484e2fe23.png",
+      "mask_alpha": false,
+      "mask_clip": 0.3333,
+      "blend": "BLEND_Opaque",
+      "outline": false,
+      "outline_width": 0,
+      "glassy_star_tiling": 5.2,
+      "glassy_params": [
+        1.3,
+        100,
+        0.5,
+        0,
+        0.1,
+        0.1,
+        0.35,
+        1.2,
+        0.4,
+        8,
+        1
+      ],
+      "glassy_rim": [
+        0.8438,
+        0.9611,
+        1,
+        1.5
+      ],
+      "mat_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "rim_intensity": 0.2,
+      "glassy_id_tex": "chroma-model/v1/bb00e64ddaf81f164566cc7f8dcfe25e206c8e0c8c870be7a361110f5ea52605.png",
+      "opacity": 1,
+      "face_mesh": false
+    }
+  },
+  "motions": [
+    {
+      "name": "Attack2",
+      "label": "攻击二",
+      "key": "chroma-model/v1/f9fb2097affed79ca7a39db63066a245d98a3d5d1d91506fd6e6ea2ca7b32323.glb"
+    },
+    {
+      "name": "Anger",
+      "label": "生气",
+      "key": "chroma-model/v1/5b26b5e37b17b67d1d0d2830789fda48a4431cc83fcc54b04e1db60435dbf6d8.glb"
+    },
+    {
+      "name": "Fear",
+      "label": "害怕",
+      "key": "chroma-model/v1/01aa97e694692553925b907b248a4d6ff22267d55d388682ef5793eb5b329daf.glb"
+    },
+    {
+      "name": "Happy",
+      "label": "开心",
+      "key": "chroma-model/v1/d61e2cfe39860d5d1aef85a145d6d74d9701f722ab6d2576721358c390a901d4.glb"
+    },
+    {
+      "name": "Relax",
+      "label": "放松",
+      "key": "chroma-model/v1/4830a589a3eace3fbef4017cde3373429e625ea7084e8b0f7e42f483529e7dd1.glb"
+    },
+    {
+      "name": "Sad",
+      "label": "难过",
+      "key": "chroma-model/v1/8b24df88fe5cf924c659c200be72aada2a74b5d997fb5353791e3324072e6e21.glb"
+    },
+    {
+      "name": "Shock",
+      "label": "惊讶",
+      "key": "chroma-model/v1/b4c1cefdc9ff5264ff67e4e3ec245f5623117ad5dfa25539bc89fbf722718fe6.glb"
+    },
+    {
+      "name": "Show",
+      "label": "展示",
+      "key": "chroma-model/v1/2e9776bb81f884fbbadaaa90a90d5f0f02668d3cf4f4de2113cba92132775452.glb"
+    },
+    {
+      "name": "CallOut",
+      "label": "登场",
+      "key": "chroma-model/v1/d9519198676534a7d419c2762be295126753cdc56399ca76fa2a073b2cc52a0d.glb"
+    },
+    {
+      "name": "Idle",
+      "label": "待机",
+      "key": null
+    },
+    {
+      "name": "Run",
+      "label": "奔跑",
+      "key": "chroma-model/v1/1bcb6d0217d99f80b7ed6c1ae1661d319c978bbf08c9b4aae39b024fd545bcaf.glb"
+    },
+    {
+      "name": "Walk",
+      "label": "行走",
+      "key": "chroma-model/v1/c49dfbf1e46a8521b0dd6fec677e65530f13b6649ce79fc551940ef8aa651203.glb"
+    },
+    {
+      "name": "SleepStand",
+      "label": "睡觉",
+      "key": "chroma-model/v1/e6322fb9b1ff40426e2584d6b06c48e5bf3241719de8d6524a4818ed03a8007b.glb"
+    },
+    {
+      "name": "Attack1",
+      "label": "攻击一",
+      "key": "chroma-model/v1/c75a120b9527ff2ffb99b2886e41efc3efdf28b0bdf2f346f3e3a06873cb462d.glb"
+    },
+    {
+      "name": "Skill1Start",
+      "label": "技能1 · 起手",
+      "key": "chroma-model/v1/99e2b0cbfc310a309ef6ef287a1ec0a7e5540ff4de5803fc3642af1afcd6c1fa.glb"
+    },
+    {
+      "name": "Skill1Loop",
+      "label": "技能1 · 释放",
+      "key": "chroma-model/v1/f2572bacb9f4d8aab64831bc80465fec9d0ed0cbaef1448893c924eeab0302c3.glb"
+    },
+    {
+      "name": "Skill1End",
+      "label": "技能1 · 收招",
+      "key": "chroma-model/v1/ce094827dcc6b04a1dc90047bdf36a98d440fd9a7f37f5c7eb77d7bef8db1cbb.glb"
+    },
+    {
+      "name": "Skill2Start",
+      "label": "技能2 · 起手",
+      "key": "chroma-model/v1/e67acda53a65ee7ee9c0abcd33030af54e16874918a395c743a28eb8dfb18a82.glb"
+    },
+    {
+      "name": "Skill2Loop1",
+      "label": "技能2 · 释放",
+      "key": "chroma-model/v1/13a3a241dbe0b26ec225ab878706e76c33b36c0c602f9d958d475fa8654ace6e.glb"
+    },
+    {
+      "name": "Skill2Trans",
+      "label": "技能2 · 衔接",
+      "key": "chroma-model/v1/1f77d1ff7fcaff761e38c048ba722713d729d061508349ccf0c24f6e17cbb6fc.glb"
+    },
+    {
+      "name": "Skill2Loop2",
+      "label": "技能2 · 释放",
+      "key": "chroma-model/v1/96a9c57189018515600f169cb1c65c5fc62b88b6febba71e67e1e5446eb72792.glb"
+    },
+    {
+      "name": "Skill2End",
+      "label": "技能2 · 收招",
+      "key": "chroma-model/v1/d629ecc30792b708fa29bc4a68e2aeb61c6b8ddadc15d8ccc2abb212ee196e28.glb"
+    },
+    {
+      "name": "Skill3Start",
+      "label": "技能3 · 起手",
+      "key": "chroma-model/v1/bcec7bec7e10a2053f22696c54ddd31bb78eca2a95a0404b573a466613303924.glb"
+    },
+    {
+      "name": "Skill3Loop",
+      "label": "技能3 · 释放",
+      "key": "chroma-model/v1/25ef55e6f4e04107eb41151a14f8c802a1a148cdc681f75052d5ccbd6274f713.glb"
+    },
+    {
+      "name": "Skill3End",
+      "label": "技能3 · 收招",
+      "key": "chroma-model/v1/bbbff2576024520bfe8b83775bcccf404fa5a8639f35bb3b0b0a91a311681f43.glb"
+    },
+    {
+      "name": "Stun",
+      "label": "眩晕",
+      "key": "chroma-model/v1/59d403fd88fea9b67df04590df3c75017d329e95c677b0ef0202d895675210a3.glb"
+    }
+  ],
+  "idle": "Idle",
+  "face": {
+    "Attack2": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          300,
+          7
+        ],
+        [
+          1667,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          300,
+          8
+        ],
+        [
+          1667,
+          1
+        ]
+      ]
+    },
+    "Anger": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          167,
+          4
+        ],
+        [
+          1267,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          167,
+          4
+        ],
+        [
+          1267,
+          1
+        ]
+      ]
+    },
+    "Fear": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          7
+        ],
+        [
+          1333,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          7
+        ],
+        [
+          1333,
+          1
+        ]
+      ]
+    },
+    "Happy": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          2
+        ],
+        [
+          1300,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          2
+        ],
+        [
+          1300,
+          1
+        ]
+      ]
+    },
+    "Relax": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          433,
+          5
+        ],
+        [
+          567,
+          1
+        ],
+        [
+          3733,
+          7
+        ],
+        [
+          4733,
+          1
+        ],
+        [
+          5533,
+          5
+        ],
+        [
+          7033,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          567,
+          2
+        ],
+        [
+          3733,
+          7
+        ],
+        [
+          4733,
+          8
+        ],
+        [
+          5533,
+          1
+        ]
+      ]
+    },
+    "Sad": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          6
+        ],
+        [
+          1300,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          6
+        ],
+        [
+          1300,
+          1
+        ]
+      ]
+    },
+    "Shock": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          3
+        ],
+        [
+          1267,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          3
+        ],
+        [
+          1267,
+          1
+        ]
+      ]
+    },
+    "Show": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          7
+        ],
+        [
+          367,
+          2
+        ],
+        [
+          1067,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          367,
+          8
+        ],
+        [
+          1067,
+          1
+        ]
+      ]
+    },
+    "CallOut": {
+      "eye": [
+        [
+          0,
+          7
+        ],
+        [
+          267,
+          1
+        ],
+        [
+          1000,
+          5
+        ],
+        [
+          1200,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          7
+        ],
+        [
+          267,
+          1
+        ]
+      ]
+    },
+    "Idle": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          1967,
+          5
+        ],
+        [
+          2100,
+          1
+        ]
+      ]
+    },
+    "SleepStand": {
+      "eye": [
+        [
+          0,
+          5
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          5
+        ]
+      ]
+    },
+    "Attack1": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          4
+        ],
+        [
+          2267,
+          5
+        ],
+        [
+          2433,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          133,
+          4
+        ],
+        [
+          2433,
+          1
+        ]
+      ]
+    },
+    "Skill1Start": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          167,
+          2
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          167,
+          2
+        ]
+      ]
+    },
+    "Skill1Loop": {
+      "eye": [
+        [
+          0,
+          2
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    "Skill1End": {
+      "eye": [
+        [
+          0,
+          2
+        ],
+        [
+          167,
+          4
+        ],
+        [
+          367,
+          2
+        ],
+        [
+          1267,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          2
+        ],
+        [
+          167,
+          4
+        ],
+        [
+          367,
+          2
+        ],
+        [
+          1267,
+          1
+        ]
+      ]
+    },
+    "Skill2Start": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          233,
+          2
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          233,
+          2
+        ]
+      ]
+    },
+    "Skill2Loop1": {
+      "eye": [
+        [
+          0,
+          2
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    "Skill2Trans": {
+      "eye": [
+        [
+          0,
+          2
+        ],
+        [
+          333,
+          4
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          2
+        ],
+        [
+          333,
+          4
+        ]
+      ]
+    },
+    "Skill2Loop2": {
+      "eye": [
+        [
+          0,
+          4
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          4
+        ]
+      ]
+    },
+    "Skill2End": {
+      "eye": [
+        [
+          0,
+          4
+        ],
+        [
+          267,
+          7
+        ],
+        [
+          1200,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          4
+        ],
+        [
+          267,
+          8
+        ],
+        [
+          1200,
+          1
+        ]
+      ]
+    },
+    "Skill3Start": {
+      "eye": [
+        [
+          0,
+          1
+        ],
+        [
+          867,
+          3
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          1
+        ],
+        [
+          867,
+          3
+        ]
+      ]
+    },
+    "Skill3Loop": {
+      "eye": [
+        [
+          0,
+          3
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    "Skill3End": {
+      "eye": [
+        [
+          0,
+          3
+        ],
+        [
+          633,
+          1
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          3
+        ],
+        [
+          633,
+          1
+        ]
+      ]
+    },
+    "Stun": {
+      "eye": [
+        [
+          0,
+          8
+        ]
+      ],
+      "mouth": [
+        [
+          0,
+          8
+        ]
+      ]
+    }
+  },
+  "natureIds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "voice": "chroma-model/v1/f0dabf83667a199b9ea6c1c0826286fb5f01dd3f3371eefb8d87c192c346e66c.mp3",
+  "voicePitchCurve": [],
+  "motionVoices": {
+    "Happy": [
+      "chroma-model/v1/9b363656f306130b922f597a9b9fd28e0c4804e267b29ccd3dde7ceb19af393f.mp3",
+      "chroma-model/v1/264926565aca39efc8c0b49f5c681062837c0b7b21b178b0df96d1b797a56f0f.mp3",
+      "chroma-model/v1/f3776a4b18dd9b1b5978ff95f57d34cea186e2ebf42a40ded6608c3963725992.mp3"
+    ],
+    "Shock": [
+      "chroma-model/v1/ae51266281aff2e50824f65b88ed872b7a493f3ae0525ab0da1f68fc6b7e030a.mp3",
+      "chroma-model/v1/b18c10304874ef90d5ab3a2db8661dcda29daa951b17d73c222072e8420647e7.mp3",
+      "chroma-model/v1/5413a613636f8ca512e0136557d06d3e57e11fc6f87df6668bfedb1db26b20c4.mp3"
+    ],
+    "Fear": [
+      "chroma-model/v1/4c6103e884c0899a5a4ccc8f12d9e039370a185a18541eded84e45b371aa15e9.mp3",
+      "chroma-model/v1/5918570a4e690a8e3dcce225a704e03da82544525394cb14848a2d07cff3a958.mp3",
+      "chroma-model/v1/1dff1cec69c663a35708227517468b7e1ac1105a285bb1bb9f7ba0e1cc8d615b.mp3"
+    ],
+    "Sad": [
+      "chroma-model/v1/a2dbe3ea11003326848b5fdbf7a156fd573e04df6d6f3442dd6b49dece83fd53.mp3",
+      "chroma-model/v1/127e52e8f6fecbe506dccb149f5245484d7676fe5b900b319aa9a6ca17bce51c.mp3",
+      "chroma-model/v1/289c0e9b60345e23e6f17baa9679e9dea37a4fd3540b13ab3a1cab5102f2dab3.mp3"
+    ],
+    "Anger": [
+      "chroma-model/v1/d7facaac3f7c2a4ae0903ce23f07302f1203cc4e1658b8b9bd99ed9952356516.mp3",
+      "chroma-model/v1/414965dc14531a9c86042e72b02b4056c3ac058177624098caf97edf17d660cb.mp3",
+      "chroma-model/v1/a0ded049ea565905649d42fd416a36263813ed6aee45fd7442292a60b96db588.mp3"
+    ],
+    "Show": [
+      "chroma-model/v1/79939edefbc3b6eb6abaf61e48e3a48174ccce54366f44bfd1a15bfbefc15c30.mp3",
+      "chroma-model/v1/d83b3b55c57d4540a0a943ce7302bc573dc22ff49e4be1cb047e959438726d42.mp3",
+      "chroma-model/v1/377940f6c692edb90b54248b9a09172031f146f91b64440cd13d49757e5b6b88.mp3"
+    ],
+    "Relax": [
+      "chroma-model/v1/36efad792176c125be5c5405985f5c60ee065e880da7d0ad6ef8b38c187e9aa2.mp3",
+      "chroma-model/v1/a80034cf5b64d11812355af52d88b976c35511a6edbc74cd8ce1938331d4041e.mp3",
+      "chroma-model/v1/dfc692ec214cd7b911c8559f8ddae45435960ffaad8390e4de8faf0c39e7490d.mp3"
+    ],
+    "CallOut": [
+      "chroma-model/v1/f0dabf83667a199b9ea6c1c0826286fb5f01dd3f3371eefb8d87c192c346e66c.mp3",
+      "chroma-model/v1/f7c4ccca380f93facd2cb1c164ff2fc91add2ffa572d83442d33636bf0ba3474.mp3",
+      "chroma-model/v1/71fa696ef4ce70282dfb5fbe4172249a2d16290b9f11861c5b60d856643338a5.mp3"
+    ],
+    "Attack1": [
+      "chroma-model/v1/68f34817d97f8ddb365705811591df7907198bdafde53c497d9b8ccf7c1a3c49.mp3",
+      "chroma-model/v1/a560915469392529be329fd0ec17af06f346b4894f9e5a6730c4955579b0c5ec.mp3",
+      "chroma-model/v1/85b25cca3ae72724084a4c4b976c5f8dc254ec7e415d7314a417394a18417a3f.mp3"
+    ],
+    "Attack2": [
+      "chroma-model/v1/bd8a35a559488b2b9454e620114094f0ed19a6a069d8308a8084c7867734af10.mp3",
+      "chroma-model/v1/3dad0f4fe5c0c22a32506531affd3a9e8c30e5fcc271cecc1bd11f3b3712bd2c.mp3",
+      "chroma-model/v1/4edca20d78d67055ab3247a3c0cbdd93fe6b65e8eb04aee5e3aaef0f7699e781.mp3"
+    ],
+    "Skill1Loop": [
+      "chroma-model/v1/ac6d29245eac13299a1d3b14fc0bc3ebf745fd8054c6a8ffe9cc716263d5d564.mp3",
+      "chroma-model/v1/14346151af19f1aa6d7ce1ed0ce1cbf6b0742f3f4f8ed0f7239f1ae42d61f548.mp3",
+      "chroma-model/v1/8f8b96afdffa85fb7e8f61c1e9c35c09d2e1199041005234f4c6fc57f8d9b236.mp3"
+    ],
+    "Skill1": [
+      "chroma-model/v1/ac6d29245eac13299a1d3b14fc0bc3ebf745fd8054c6a8ffe9cc716263d5d564.mp3",
+      "chroma-model/v1/14346151af19f1aa6d7ce1ed0ce1cbf6b0742f3f4f8ed0f7239f1ae42d61f548.mp3",
+      "chroma-model/v1/8f8b96afdffa85fb7e8f61c1e9c35c09d2e1199041005234f4c6fc57f8d9b236.mp3"
+    ],
+    "Skill2Loop1": [
+      "chroma-model/v1/4df021b6d43ea3e4a16b0dcf59d2388304747d68b06a3ac2b0396bcddff5e13d.mp3",
+      "chroma-model/v1/ee75bd50ace140fed342951eb0b0b2a528c686d0693b6e449f4a16e23772429c.mp3",
+      "chroma-model/v1/fe7ede6657bd0a7e3ba796907a6a558d45e6f7083fae55e1b46f05e255711017.mp3"
+    ],
+    "Skill2": [
+      "chroma-model/v1/4df021b6d43ea3e4a16b0dcf59d2388304747d68b06a3ac2b0396bcddff5e13d.mp3",
+      "chroma-model/v1/ee75bd50ace140fed342951eb0b0b2a528c686d0693b6e449f4a16e23772429c.mp3",
+      "chroma-model/v1/fe7ede6657bd0a7e3ba796907a6a558d45e6f7083fae55e1b46f05e255711017.mp3"
+    ],
+    "Skill2Loop2": [
+      "chroma-model/v1/4df021b6d43ea3e4a16b0dcf59d2388304747d68b06a3ac2b0396bcddff5e13d.mp3",
+      "chroma-model/v1/ee75bd50ace140fed342951eb0b0b2a528c686d0693b6e449f4a16e23772429c.mp3",
+      "chroma-model/v1/fe7ede6657bd0a7e3ba796907a6a558d45e6f7083fae55e1b46f05e255711017.mp3"
+    ],
+    "Skill3Loop": [
+      "chroma-model/v1/6abf62cae5643716a91018bcff146663684d76607d94e868287576670e599163.mp3",
+      "chroma-model/v1/172528398fb293fbc593808723f6efbb4d0c06ea37a452f84b457b8d8e776b10.mp3",
+      "chroma-model/v1/fa67ce001a606750bc5321356706d5615fb7cff2229aacd2bbf13872c4cda909.mp3"
+    ],
+    "Skill3": [
+      "chroma-model/v1/6abf62cae5643716a91018bcff146663684d76607d94e868287576670e599163.mp3",
+      "chroma-model/v1/172528398fb293fbc593808723f6efbb4d0c06ea37a452f84b457b8d8e776b10.mp3",
+      "chroma-model/v1/fa67ce001a606750bc5321356706d5615fb7cff2229aacd2bbf13872c4cda909.mp3"
+    ]
+  }
+}

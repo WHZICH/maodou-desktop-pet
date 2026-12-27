@@ -11,6 +11,7 @@ export const MOTION_FACE = {
   daer: { Show: 'Happy' },
   maodou: { Show: 'SleepStand' },
   xueying: { Show: 'Happy' },
+  bingling: { Show: 'Happy' },
 };
 
 export function motionFace(species, motion) {
@@ -167,16 +168,25 @@ export class DollView {
       }
     }));
 
+    const parts = [];
+    for (const group of ['materials', 'shinyMaterials']) {
+      for (const matName of Object.keys(manifest[group] || {})) {
+        const suffix = matName.slice(matName.lastIndexOf('_') + 1);
+        if (suffix && !parts.includes(suffix)) parts.push(suffix);
+      }
+    }
+    const matParts = parts.length ? parts : ['By', 'Es', 'Mh'];
+
     const texLoader = new THREE.TextureLoader();
     const textures = { normal: {}, shiny: {} };
     const jobs = [];
     for (const form of ['normal', 'shiny']) {
-      for (const part of ['By', 'Es', 'Mh']) {
+      for (const part of matParts) {
         jobs.push(texLoader.loadAsync(`pet://app/assets/textures/${sp.id}_${form}_${part}.png`).then((tex) => {
           tex.flipY = false;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
-          if (part !== 'By') {
+          if (!part.startsWith('By')) {
             tex.generateMipmaps = false;
             tex.minFilter = THREE.LinearFilter;
             tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -192,14 +202,20 @@ export class DollView {
     await Promise.all(jobs);
 
     const mats = {};
+    const meshes = {};
+    const bakedFaces = {};
     model.traverse((o) => {
       if (!o.isMesh) return;
       const src = Array.isArray(o.material) ? o.material[0] : o.material;
       const name = (src && src.name) || '';
-      const part = name.endsWith('_By') ? 'By' : name.endsWith('_Es') ? 'Es' : 'Mh';
+      const suffix = name.slice(name.lastIndexOf('_') + 1);
+      const part = matParts.includes(suffix) ? suffix : 'Mh';
       o.frustumCulled = false;
       o.material = this._makeMaterial(part, textures[this.form][part]);
       mats[part] = o.material;
+      meshes[part] = o;
+      const ranges = this._splitBakedFrames(o.geometry);
+      if (ranges) bakedFaces[part] = ranges;
     });
 
     const mixer = new THREE.AnimationMixer(model);
@@ -213,6 +229,8 @@ export class DollView {
       actions: new Set(),
       textures,
       mats,
+      meshes,
+      bakedFaces,
       eyeTex: mats.Es.map,
       mouthTex: mats.Mh.map,
       currentAction: null,
@@ -228,17 +246,56 @@ export class DollView {
   }
 
   _makeMaterial(part, map) {
-    if (part === 'By') {
+    if (part.startsWith('By')) {
       return new THREE.MeshStandardMaterial({ map, roughness: 0.9, metalness: 0 });
     }
     return new THREE.MeshBasicMaterial({ map, alphaTest: 0.3333 });
   }
 
+  // 部分精灵（如雪影冰灵）把整套表情帧烘焙进同一网格，用顶点色 G 通道区分帧
+  _splitBakedFrames(geometry) {
+    const color = geometry.getAttribute('color');
+    const index = geometry.index;
+    if (!color || !index) return null;
+    const keyAt = (i) => Math.round(color.getY(i) * 255);
+    const keys = new Set();
+    for (let i = 0; i < color.count; i++) keys.add(keyAt(i));
+    if (keys.size < 2) return null;
+    const sorted = [...keys].sort((a, b) => a - b);
+    const frameOf = new Map(sorted.map((k, i) => [k, i]));
+    const buckets = sorted.map(() => []);
+    for (let t = 0; t < index.count; t += 3) {
+      const a = index.getX(t);
+      const bucket = buckets[frameOf.get(keyAt(a))];
+      if (bucket) bucket.push(a, index.getX(t + 1), index.getX(t + 2));
+    }
+    const merged = [];
+    const ranges = buckets.map((bucket) => {
+      const range = { start: merged.length, count: bucket.length };
+      for (let i = 0; i < bucket.length; i++) merged.push(bucket[i]);
+      return range;
+    });
+    const IndexArray = color.count <= 65535 ? Uint16Array : Uint32Array;
+    geometry.setIndex(new THREE.BufferAttribute(IndexArray.from(merged), 1));
+    return ranges;
+  }
+
+  _selectBakedFrame(rig, part, frame) {
+    const ranges = rig.bakedFaces && rig.bakedFaces[part];
+    const mesh = rig.meshes && rig.meshes[part];
+    if (!ranges || !mesh) return false;
+    const range = ranges[clamp((frame | 0) - 1, 0, ranges.length - 1)];
+    if (!range) return false;
+    mesh.geometry.setDrawRange(range.start, range.count);
+    return true;
+  }
+
   _applyForm(rig) {
-    for (const part of ['By', 'Es', 'Mh']) {
+    for (const part of Object.keys(rig.mats)) {
       const mat = rig.mats[part];
-      if (!mat) continue;
-      mat.map = rig.textures[this.form][part];
+      const tex = rig.textures[this.form][part];
+      if (!mat || !tex) continue;
+      mat.map = tex;
       mat.needsUpdate = true;
     }
     rig.eyeTex = rig.mats.Es.map;
@@ -521,13 +578,23 @@ export class DollView {
     if (!rig) return;
     if (eye !== rig.eyeFrame) {
       rig.eyeFrame = eye;
-      const n = Math.max(1, Math.min(8, eye | 0)) - 1;
-      rig.eyeTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+      const n = Math.max(1, Math.min(8, eye | 0));
+      if (this._selectBakedFrame(rig, 'Es', n)) {
+        rig.eyeTex.offset.set(0, 0);
+      } else {
+        const k = n - 1;
+        rig.eyeTex.offset.set((k % 2) * 0.5, Math.floor(k / 2) * 0.25);
+      }
     }
     if (mouth !== rig.mouthFrame) {
       rig.mouthFrame = mouth;
-      const n = Math.max(1, Math.min(8, mouth | 0)) - 1;
-      rig.mouthTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+      const n = Math.max(1, Math.min(8, mouth | 0));
+      if (this._selectBakedFrame(rig, 'Mh', n)) {
+        rig.mouthTex.offset.set(0, 0);
+      } else {
+        const k = n - 1;
+        rig.mouthTex.offset.set((k % 2) * 0.5, Math.floor(k / 2) * 0.25);
+      }
     }
   }
 

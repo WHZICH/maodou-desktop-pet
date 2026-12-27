@@ -28,6 +28,7 @@ const formAvatar = document.getElementById('formAvatar');
 const avatarPicker = document.getElementById('avatarPicker');
 const petName = document.getElementById('petName');
 const petNameText = document.getElementById('petNameText');
+const petTag = document.getElementById('petTag');
 const speciesPicker = document.getElementById('speciesPicker');
 const toneLow = document.getElementById('toneLow');
 const toneHigh = document.getElementById('toneHigh');
@@ -106,6 +107,8 @@ function applyState(s) {
     t.classList.toggle('active', t.dataset.form === s.form);
   });
   petNameText.textContent = info.name;
+  petTag.textContent = info.tag || '';
+  petTag.hidden = !info.tag;
   formChipText.textContent = s.form === 'normal' ? '普通' : '异色';
   const avatarSrc = `pet://app/assets/avatars/${info.id}_${s.form === 'shiny' ? 'shiny' : 'normal'}.png`;
   if (formAvatar.getAttribute('src') !== avatarSrc) formAvatar.src = avatarSrc;
