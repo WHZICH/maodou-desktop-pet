@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { SPECIES, DEFAULT_SPECIES, speciesInfo } from './species.js';
 
 const LOOP_MOTIONS = new Set([
   'Idle', 'Run', 'Walk', 'Relax', 'SleepStand', 'Stun',
@@ -48,24 +49,20 @@ export class DollView {
     this.canvas = canvas;
     this.loaded = false;
     this.form = 'normal';
-    this.manifest = null;
-    this.clips = new Map();
+    this.species = null;
+    this.rigs = new Map();
+    this.manifests = {};
+    this.rig = null;
     this.current = 'Idle';
-    this.currentClip = 'Idle';
-    this.currentAction = null;
-    this.actions = new Set();
-    this.queue = [];
+    this.currentDir = null;
     this.faceOverride = null;
-    this.faceTrack = null;
     this.pendingMotion = null;
     this.pendingDir = null;
+    this.pendingSpecies = null;
     this.onMotionEnd = null;
     this.yaw = 0;
     this.targetYaw = 0;
     this.rotCenter = null;
-    this.faceStart = 0;
-    this.eyeFrame = 0;
-    this.mouthFrame = 0;
     this._lastTime = performance.now();
 
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -111,41 +108,63 @@ export class DollView {
     this.camera.updateProjectionMatrix();
   }
 
-  async load(manifest) {
-    this.manifest = manifest;
+  async load() {
+    await Promise.all(SPECIES.map(async (sp) => {
+      const manifest = await fetch(sp.manifest).then((r) => r.json());
+      this.manifests[sp.id] = manifest;
+      const rig = await this._loadRig(sp, manifest);
+      this.rigs.set(sp.id, rig);
+    }));
+
+    const startMotion = this.pendingMotion || 'Idle';
+    const startDir = this.pendingDir || null;
+    this.pendingMotion = null;
+    this.pendingDir = null;
+    this.current = startMotion;
+    this.currentDir = (startMotion === 'Walk' || startMotion === 'Run') && startDir ? startDir : null;
+    this.loaded = true;
+
+    this._activateSpecies(this.pendingSpecies || DEFAULT_SPECIES);
+    this.pendingSpecies = null;
+    this._loop();
+  }
+
+  async _loadRig(sp, manifest) {
     const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync('pet://app/assets/models/maodou.glb');
-    this.model = gltf.scene;
-    this.scene.add(this.model);
+    const gltf = await loader.loadAsync(`pet://app/assets/models/${sp.model}.glb`);
+    const model = gltf.scene;
+    model.visible = false;
+    this.scene.add(model);
 
     const idleClip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
     idleClip.name = 'Idle';
     const pelvisTrack = idleClip.tracks.find((t) => t.name === 'Bip001.position');
     const pelvisBase = pelvisTrack ? pelvisTrack.values.slice(0, 3) : null;
     neutralizeRootMotion(idleClip, pelvisBase);
-    this.clips.set('Idle', idleClip);
+    const clips = new Map();
+    clips.set('Idle', idleClip);
 
     const extras = manifest.motions.filter((m) => m.key && m.name !== 'Idle');
     await Promise.all(extras.map(async (m) => {
       try {
-        const g = await loader.loadAsync(`pet://app/assets/anims/${m.name}.glb`);
+        const g = await loader.loadAsync(`pet://app/assets/anims/${sp.id}/${m.name}.glb`);
         const clip = g.animations && g.animations[0];
         if (clip) {
           clip.name = m.name;
           neutralizeRootMotion(clip, pelvisBase);
-          this.clips.set(m.name, clip);
+          clips.set(m.name, clip);
         }
       } catch (err) {
-        console.warn('anim load failed', m.name, err);
+        console.warn('anim load failed', sp.id, m.name, err);
       }
     }));
 
     const texLoader = new THREE.TextureLoader();
-    this.textures = { normal: {}, shiny: {} };
+    const textures = { normal: {}, shiny: {} };
     const jobs = [];
     for (const form of ['normal', 'shiny']) {
       for (const part of ['By', 'Es', 'Mh']) {
-        jobs.push(texLoader.loadAsync(`pet://app/assets/textures/${form}_${part}.png`).then((tex) => {
+        jobs.push(texLoader.loadAsync(`pet://app/assets/textures/${sp.id}_${form}_${part}.png`).then((tex) => {
           tex.flipY = false;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
@@ -154,53 +173,112 @@ export class DollView {
             tex.minFilter = THREE.LinearFilter;
             tex.wrapS = THREE.ClampToEdgeWrapping;
             tex.wrapT = THREE.ClampToEdgeWrapping;
+          } else {
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
           }
-          this.textures[form][part] = tex;
+          textures[form][part] = tex;
         }));
       }
     }
     await Promise.all(jobs);
 
-    this.mats = {};
-    this.model.traverse((o) => {
+    const mats = {};
+    model.traverse((o) => {
       if (!o.isMesh) return;
       const src = Array.isArray(o.material) ? o.material[0] : o.material;
       const name = (src && src.name) || '';
       const part = name.endsWith('_By') ? 'By' : name.endsWith('_Es') ? 'Es' : 'Mh';
       o.frustumCulled = false;
-      o.material = this._makeMaterial(part);
-      this.mats[part] = o.material;
+      o.material = this._makeMaterial(part, textures[this.form][part]);
+      mats[part] = o.material;
     });
 
-    this.eyeTex = this.mats.Es.map;
-    this.mouthTex = this.mats.Mh.map;
-
-    this.mixer = new THREE.AnimationMixer(this.model);
-    this.mixer.addEventListener('finished', (e) => this._onActionFinished(e));
-
-    this.loaded = true;
-    this.playMotion(this.pendingMotion || 'Idle', this.pendingDir);
-    this.pendingMotion = null;
-    this.pendingDir = null;
-    this.mixer.update(0);
-    this._fitCamera();
-    this._applyYaw();
-    this._loop();
+    const mixer = new THREE.AnimationMixer(model);
+    const rig = {
+      id: sp.id,
+      info: sp,
+      model,
+      manifest,
+      clips,
+      mixer,
+      actions: new Set(),
+      textures,
+      mats,
+      eyeTex: mats.Es.map,
+      mouthTex: mats.Mh.map,
+      currentAction: null,
+      currentClip: 'Idle',
+      queue: [],
+      faceTrack: null,
+      faceStart: 0,
+      eyeFrame: 0,
+      mouthFrame: 0,
+    };
+    mixer.addEventListener('finished', (e) => this._onActionFinished(e, rig));
+    return rig;
   }
 
-  _makeMaterial(part) {
-    const map = this.textures[this.form][part];
+  _makeMaterial(part, map) {
     if (part === 'By') {
       return new THREE.MeshStandardMaterial({ map, roughness: 0.9, metalness: 0 });
     }
     return new THREE.MeshBasicMaterial({ map, alphaTest: 0.3333 });
   }
 
+  _applyForm(rig) {
+    for (const part of ['By', 'Es', 'Mh']) {
+      const mat = rig.mats[part];
+      if (!mat) continue;
+      mat.map = rig.textures[this.form][part];
+      mat.needsUpdate = true;
+    }
+    rig.eyeTex = rig.mats.Es.map;
+    rig.mouthTex = rig.mats.Mh.map;
+    rig.eyeFrame = 0;
+    rig.mouthFrame = 0;
+  }
+
+  _activateSpecies(id) {
+    const info = speciesInfo(id);
+    const rig = this.rigs.get(info.id);
+    if (!rig || this.rig === rig) return;
+    if (this.rig) {
+      const old = this.rig;
+      old.model.visible = false;
+      old.mixer.stopAllAction();
+      old.actions.clear();
+      old.currentAction = null;
+      old.queue = [];
+      old.faceTrack = null;
+    }
+    this.rig = rig;
+    this.species = rig.id;
+    this.manifest = rig.manifest;
+    this._applyForm(rig);
+    rig.model.visible = true;
+    this.playMotion(this.current, this.currentDir);
+    rig.mixer.update(0);
+    this._fitCamera();
+    this._applyYaw();
+  }
+
+  setSpecies(id) {
+    const info = speciesInfo(id);
+    if (!this.loaded) {
+      this.pendingSpecies = info.id;
+      return;
+    }
+    if (this.species === info.id) return;
+    this._activateSpecies(info.id);
+  }
+
   _fitCamera() {
-    this.model.updateMatrixWorld(true);
+    const model = this.rig.model;
+    model.updateMatrixWorld(true);
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
-    this.model.traverse((o) => {
+    model.traverse((o) => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
       const pos = o.geometry.attributes.position;
       const step = Math.max(1, Math.floor(pos.count / 900));
@@ -219,21 +297,22 @@ export class DollView {
     const distW = ((size.x * margin) / 2) / (Math.tan(vFov / 2) * this.camera.aspect);
     const dist = Math.max(distH, distW) + size.z / 2;
     this.viewCenter.copy(center);
-    this.rotCenter = { x: center.x - this.model.position.x, z: center.z - this.model.position.z };
+    this.rotCenter = { x: center.x - model.position.x, z: center.z - model.position.z };
     this.baseDist = dist;
     this._updateCamera();
     this.camera.updateProjectionMatrix();
   }
 
   _applyYaw() {
-    if (!this.model) return;
+    const model = this.rig && this.rig.model;
+    if (!model) return;
     const cs = Math.cos(this.yaw);
     const sn = Math.sin(this.yaw);
-    this.model.rotation.y = this.yaw;
+    model.rotation.y = this.yaw;
     const c = this.rotCenter;
     if (c) {
       // 绕身体中轴旋转，避免转身时在窗口里左右偏移
-      this.model.position.set(c.x - (c.x * cs + c.z * sn), 0, c.z - (-c.x * sn + c.z * cs));
+      model.position.set(c.x - (c.x * cs + c.z * sn), 0, c.z - (-c.x * sn + c.z * cs));
     }
   }
 
@@ -274,31 +353,37 @@ export class DollView {
   }
 
   playMotion(name, dir) {
-    if (!this.loaded) {
+    if (!this.loaded || !this.rig) {
       this.pendingMotion = name;
       this.pendingDir = dir || null;
       return;
     }
-    this.targetYaw = (name === 'Walk' || name === 'Run') && dir ? Math.atan2(dir.dx, dir.dy || 0) : 0;
+    const rig = this.rig;
     const skill = SKILL_MOTIONS[name];
     if (skill) {
-      if (!skill.parts.every(([part]) => this.clips.has(part))) return;
+      if (!skill.parts.every(([part]) => rig.clips.has(part))) return;
       this.current = name;
-      this.queue = skill.parts.slice(1);
+      this.currentDir = null;
+      this.targetYaw = 0;
+      rig.queue = skill.parts.slice(1);
       this._startClip(skill.parts[0][0], skill.parts[0][1]);
       return;
     }
-    if (!this.clips.has(name)) return;
+    if (!rig.clips.has(name)) return;
     this.current = name;
-    this.queue = [];
+    this.currentDir = (name === 'Walk' || name === 'Run') && dir ? dir : null;
+    this.targetYaw = this.currentDir ? Math.atan2(dir.dx, dir.dy || 0) : 0;
+    rig.queue = [];
     this._startClip(name, LOOP_MOTIONS.has(name) ? Infinity : 1);
   }
 
   // plays: 1 = 播一次定格, Infinity = 无限循环, >1 = 循环指定遍数
   _startClip(clipName, plays) {
-    const clip = this.clips.get(clipName);
+    const rig = this.rig;
+    if (!rig) return;
+    const clip = rig.clips.get(clipName);
     if (!clip) return;
-    const action = this.mixer.clipAction(clip);
+    const action = rig.mixer.clipAction(clip);
     action.reset();
     action.enabled = true;
     action.setEffectiveTimeScale(1);
@@ -313,22 +398,23 @@ export class DollView {
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
     }
-    for (const other of this.actions) {
+    for (const other of rig.actions) {
       if (other !== action) other.fadeOut(0.16);
     }
     action.fadeIn(0.16);
     action.play();
-    this.actions.add(action);
-    this.currentAction = action;
-    this.currentClip = clipName;
+    rig.actions.add(action);
+    rig.currentAction = action;
+    rig.currentClip = clipName;
     this._startFace(this.faceOverride || this._faceKeyFor(clipName), !!this.faceOverride);
   }
 
-  _onActionFinished(e) {
-    if (e.action !== this.currentAction) return;
+  _onActionFinished(e, rig) {
+    if (rig !== this.rig) return;
+    if (e.action !== rig.currentAction) return;
     if (LOOP_MOTIONS.has(this.current)) return;
-    if (this.queue.length) {
-      const [part, plays] = this.queue.shift();
+    if (rig.queue.length) {
+      const [part, plays] = rig.queue.shift();
       this._startClip(part, plays);
       return;
     }
@@ -338,13 +424,13 @@ export class DollView {
 
   _faceKeyFor(motion) {
     const key = MOTION_FACE[motion] || motion;
-    return this.manifest.face[key] ? key : 'Idle';
+    return this.rig.manifest.face[key] ? key : 'Idle';
   }
 
   setFaceOverride(name) {
     this.faceOverride = name || null;
-    if (!this.loaded) return;
-    this._startFace(this.faceOverride || this._faceKeyFor(this.currentClip), !!this.faceOverride);
+    if (!this.loaded || !this.rig) return;
+    this._startFace(this.faceOverride || this._faceKeyFor(this.rig.currentClip), !!this.faceOverride);
   }
 
   _steadyTrack(keys) {
@@ -368,13 +454,15 @@ export class DollView {
   }
 
   _startFace(key, hold = false) {
-    const track = this.manifest.face[key] || this.manifest.face.Idle;
-    this.faceTrack = hold
+    const rig = this.rig;
+    const face = rig.manifest.face;
+    const track = face[key] || face.Idle;
+    rig.faceTrack = hold
       ? { eye: this._steadyTrack(track.eye), mouth: this._steadyTrack(track.mouth) }
       : track;
-    this.faceStart = performance.now();
-    this.eyeFrame = 0;
-    this.mouthFrame = 0;
+    rig.faceStart = performance.now();
+    rig.eyeFrame = 0;
+    rig.mouthFrame = 0;
   }
 
   _frameAt(keys, t) {
@@ -389,15 +477,17 @@ export class DollView {
   }
 
   _setFaceFrames(eye, mouth) {
-    if (eye !== this.eyeFrame) {
-      this.eyeFrame = eye;
+    const rig = this.rig;
+    if (!rig) return;
+    if (eye !== rig.eyeFrame) {
+      rig.eyeFrame = eye;
       const n = Math.max(1, Math.min(8, eye | 0)) - 1;
-      this.eyeTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+      rig.eyeTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
     }
-    if (mouth !== this.mouthFrame) {
-      this.mouthFrame = mouth;
+    if (mouth !== rig.mouthFrame) {
+      rig.mouthFrame = mouth;
       const n = Math.max(1, Math.min(8, mouth | 0)) - 1;
-      this.mouthTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
+      rig.mouthTex.offset.set((n % 2) * 0.5, Math.floor(n / 2) * 0.25);
     }
   }
 
@@ -405,16 +495,8 @@ export class DollView {
     if (form !== 'normal' && form !== 'shiny') return;
     if (this.form === form) return;
     this.form = form;
-    if (!this.loaded) return;
-    for (const part of ['By', 'Es', 'Mh']) {
-      const mat = this.mats[part];
-      mat.map = this.textures[form][part];
-      mat.needsUpdate = true;
-    }
-    this.eyeTex = this.mats.Es.map;
-    this.mouthTex = this.mats.Mh.map;
-    this.eyeFrame = 0;
-    this.mouthFrame = 0;
+    if (!this.loaded || !this.rig) return;
+    this._applyForm(this.rig);
   }
 
   hitTest(clientX, clientY) {
@@ -435,17 +517,18 @@ export class DollView {
       const now = performance.now();
       const dt = Math.min((now - this._lastTime) / 1000, 0.05);
       this._lastTime = now;
-      if (this.loaded) {
-        this.mixer.update(dt);
+      const rig = this.rig;
+      if (this.loaded && rig) {
+        rig.mixer.update(dt);
         if (this.yaw !== this.targetYaw) {
           const diff = Math.atan2(Math.sin(this.targetYaw - this.yaw), Math.cos(this.targetYaw - this.yaw));
           if (Math.abs(diff) < 0.002) this.yaw = this.targetYaw;
           else this.yaw += diff * (1 - Math.exp(-dt * 14));
           this._applyYaw();
         }
-        if (this.faceTrack) {
-          const t = performance.now() - this.faceStart;
-          this._setFaceFrames(this._frameAt(this.faceTrack.eye, t), this._frameAt(this.faceTrack.mouth, t));
+        if (rig.faceTrack) {
+          const t = performance.now() - rig.faceStart;
+          this._setFaceFrames(this._frameAt(rig.faceTrack.eye, t), this._frameAt(rig.faceTrack.mouth, t));
         }
       }
       this.renderer.render(this.scene, this.camera);

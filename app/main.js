@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, protocol, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, Menu, screen, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -6,8 +6,34 @@ const APP_DIR = __dirname;
 const SHOT = process.argv.includes('--shot');
 const ICON_DIR = path.join(APP_DIR, 'assets', 'icons');
 
-function formIcon(form) {
-  return path.join(ICON_DIR, form === 'shiny' ? 'shiny.ico' : 'normal.ico');
+const SPECIES_IDS = ['daer', 'maodou'];
+
+function petIcon(species, form) {
+  const sp = SPECIES_IDS.includes(species) ? species : 'daer';
+  return path.join(ICON_DIR, `${sp}_${form === 'shiny' ? 'shiny' : 'normal'}.ico`);
+}
+
+const iconCache = new Map();
+
+function iconImage(species, form) {
+  const file = petIcon(species, form);
+  let img = iconCache.get(file);
+  if (!img) {
+    img = nativeImage.createFromPath(file);
+    if (img.isEmpty()) img = file;
+    else iconCache.set(file, img);
+  }
+  return img;
+}
+
+function refreshIcons() {
+  const img = iconImage(state.species, state.form);
+  if (alive(panelWin)) panelWin.setIcon(img);
+  if (!alive(petWin)) return;
+  petWin.setIcon(img);
+  // Windows 任务栏常缓存已有的按钮图标，重建一次任务栏按钮确保跟随切换
+  petWin.setSkipTaskbar(true);
+  petWin.setSkipTaskbar(false);
 }
 
 app.setAppUserModelId('com.maodou.pet');
@@ -73,6 +99,7 @@ let firstPokePending = true;
 let startupPlayed = false;
 
 const state = {
+  species: 'maodou',
   form: 'normal',
   motion: 'Idle',
   faceOverride: null,
@@ -193,7 +220,7 @@ function playMotion(name, senderWin, opts = {}) {
   broadcast({ type: 'face-override', name: null });
   pushState();
   broadcast({ type: 'play', motion: name, dir });
-  sendTo(senderWin, { type: 'voice-motion', motion: name, pitch: state.pitch });
+  sendTo(senderWin, { type: 'voice-motion', motion: name, pitch: state.pitch, species: state.species });
   if (plan) startTravel(plan.anim);
   if (holdMs) {
     returnTimer = setTimeout(() => {
@@ -261,8 +288,14 @@ function triggerTick() {
 function setForm(form) {
   if (form !== 'normal' && form !== 'shiny') return;
   state.form = form;
-  if (alive(petWin)) petWin.setIcon(formIcon(form));
-  if (alive(panelWin)) panelWin.setIcon(formIcon(form));
+  refreshIcons();
+  pushState();
+}
+
+function setSpecies(species) {
+  if (!SPECIES_IDS.includes(species)) return;
+  state.species = species;
+  refreshIcons();
   pushState();
 }
 
@@ -321,7 +354,7 @@ function createPetWindow() {
     skipTaskbar: false,
     alwaysOnTop: true,
     hasShadow: false,
-    icon: formIcon(state.form),
+    icon: petIcon(state.species, state.form),
     title: '毛豆桌宠',
     webPreferences: {
       preload: path.join(APP_DIR, 'preload.js'),
@@ -354,7 +387,7 @@ function createPanelWindow() {
     fullscreenable: false,
     show: false,
     skipTaskbar: true,
-    icon: formIcon(state.form),
+    icon: petIcon(state.species, state.form),
     title: '毛豆桌宠',
     webPreferences: {
       preload: path.join(APP_DIR, 'preload.js'),
@@ -436,6 +469,10 @@ function registerIpc() {
         touch();
         setForm(msg.form);
         break;
+      case 'set-species':
+        touch();
+        setSpecies(msg.species);
+        break;
       case 'set-pitch': {
         touch();
         const v = Math.max(-100, Math.min(100, Math.round(Number(msg.value) || 0)));
@@ -445,7 +482,7 @@ function registerIpc() {
       }
       case 'listen-voice':
         touch();
-        sendTo(win, { type: 'voice-main', pitch: state.pitch });
+        sendTo(win, { type: 'voice-main', pitch: state.pitch, species: state.species });
         break;
       case 'open-panel':
         ensurePanel();

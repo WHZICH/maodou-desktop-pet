@@ -7,7 +7,6 @@ const view = new DollView(canvas);
 const audio = new DollAudio();
 view.onMotionEnd = (name) => window.petAPI.send({ type: 'motion-ended', motion: name });
 
-let manifest = null;
 let state = null;
 let ignoring = true;
 let drag = null;
@@ -47,24 +46,22 @@ function travelTick(tr) {
   requestAnimationFrame(() => travelTick(tr));
 }
 
-fetch('pet://app/data/manifest.json')
-  .then((r) => r.json())
-  .then(async (m) => {
-    manifest = m;
-    await view.load(m);
+view.load()
+  .then(() => {
     if (pendingVoice) {
       const v = pendingVoice;
       pendingVoice = null;
-      audio.playMotionVoice(v.motion, v.pitch, manifest);
+      audio.playMotionVoice(v.motion, v.pitch, view.manifests[v.species], v.species);
     }
   })
-  .catch((err) => console.error('manifest load failed', err));
+  .catch((err) => console.error('asset load failed', err));
 
 window.petAPI.onMessage((msg) => {
   switch (msg.type) {
     case 'state': {
       const prev = state;
       state = msg.state;
+      if (!prev || prev.species !== state.species) view.setSpecies(state.species);
       if (!prev || prev.form !== state.form) view.setForm(state.form);
       break;
     }
@@ -75,11 +72,14 @@ window.petAPI.onMessage((msg) => {
       view.setFaceOverride(msg.name);
       break;
     case 'voice-motion':
-      if (view.loaded) audio.playMotionVoice(msg.motion, msg.pitch, manifest);
-      else pendingVoice = msg;
+      if (view.loaded && view.manifests[msg.species]) {
+        audio.playMotionVoice(msg.motion, msg.pitch, view.manifests[msg.species], msg.species);
+      } else {
+        pendingVoice = msg;
+      }
       break;
     case 'voice-main':
-      audio.playMainVoice(msg.pitch);
+      audio.playMainVoice(msg.pitch, msg.species);
       break;
     case 'reset-view':
       view.resetView();

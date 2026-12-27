@@ -1,5 +1,6 @@
 import { DollView, MOTION_FACE, SKILL_MOTIONS } from 'pet://app/renderer/doll.js';
 import { DollAudio } from 'pet://app/renderer/audio.js';
+import { speciesInfo } from 'pet://app/renderer/species.js';
 
 const FACE_PRESETS = [
   ['Idle', '平和 · 默认'],
@@ -24,6 +25,9 @@ const pitch = document.getElementById('pitch');
 const pitchChip = document.getElementById('pitchChip');
 const formChipText = document.getElementById('formChipText');
 const formAvatar = document.getElementById('formAvatar');
+const petName = document.getElementById('petName');
+const petNameText = document.getElementById('petNameText');
+const speciesPicker = document.getElementById('speciesPicker');
 const toneLow = document.getElementById('toneLow');
 const toneHigh = document.getElementById('toneHigh');
 const loadingEl = document.getElementById('loading');
@@ -32,7 +36,6 @@ const view = new DollView(canvas);
 const audio = new DollAudio();
 view.onMotionEnd = (name) => window.petAPI.send({ type: 'motion-ended', motion: name });
 
-let manifest = null;
 let state = null;
 let selectsBuilt = false;
 
@@ -83,15 +86,21 @@ function buildSelects(m) {
 
 function applyState(s) {
   state = s;
+  const info = speciesInfo(s.species);
+  view.setSpecies(info.id);
   view.setForm(s.form);
-  if (!selectsBuilt) return;
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.form === s.form));
+  document.querySelectorAll('.species-option').forEach((o) => {
+    const on = o.dataset.species === info.id;
+    o.classList.toggle('active', on);
+    o.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab[data-form]').forEach((t) => {
+    t.classList.toggle('active', t.dataset.form === s.form);
+  });
+  petNameText.textContent = info.name;
   formChipText.textContent = s.form === 'normal' ? '普通' : '异色';
-  const avatarForm = s.form === 'shiny' ? 'shiny' : 'normal';
-  if (formAvatar.dataset.form !== avatarForm) {
-    formAvatar.dataset.form = avatarForm;
-    formAvatar.src = `pet://app/assets/avatars/${avatarForm}.png`;
-  }
+  const avatarSrc = `pet://app/assets/avatars/${info.id}_${s.form === 'shiny' ? 'shiny' : 'normal'}.png`;
+  if (formAvatar.getAttribute('src') !== avatarSrc) formAvatar.src = avatarSrc;
   if (motionSel.value !== s.motion) motionSel.value = s.motion;
   const faceVal = s.faceOverride || MOTION_FACE[s.motion] || '';
   if (faceSel.value !== faceVal) faceSel.value = faceVal;
@@ -109,7 +118,40 @@ faceSel.addEventListener('change', () => {
   window.petAPI.send({ type: 'set-face', name: faceSel.value || null });
 });
 
-document.querySelectorAll('.tab').forEach((t) => {
+function setSpeciesMenu(open) {
+  speciesPicker.classList.toggle('open', open);
+  petName.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+petName.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setSpeciesMenu(!speciesPicker.classList.contains('open'));
+});
+
+petName.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    setSpeciesMenu(!speciesPicker.classList.contains('open'));
+  }
+});
+
+document.querySelectorAll('.species-option').forEach((o) => {
+  o.addEventListener('click', () => {
+    setSpeciesMenu(false);
+    if (state && state.species === o.dataset.species) return;
+    window.petAPI.send({ type: 'set-species', species: o.dataset.species });
+  });
+});
+
+document.addEventListener('click', (e) => {
+  if (!speciesPicker.contains(e.target)) setSpeciesMenu(false);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setSpeciesMenu(false);
+});
+
+document.querySelectorAll('.tab[data-form]').forEach((t) => {
   t.addEventListener('click', () => window.petAPI.send({ type: 'set-form', form: t.dataset.form }));
 });
 
@@ -141,11 +183,13 @@ window.petAPI.onMessage((msg) => {
     case 'face-override':
       view.setFaceOverride(msg.name);
       break;
-    case 'voice-motion':
-      if (manifest) audio.playMotionVoice(msg.motion, msg.pitch, manifest);
+    case 'voice-motion': {
+      const m = view.manifests[msg.species];
+      if (m) audio.playMotionVoice(msg.motion, msg.pitch, m, msg.species);
       break;
+    }
     case 'voice-main':
-      audio.playMainVoice(msg.pitch);
+      audio.playMainVoice(msg.pitch, msg.species);
       break;
     default:
       break;
@@ -155,14 +199,12 @@ window.petAPI.onMessage((msg) => {
 window.__test = {
   play: (name) => window.petAPI.send({ type: 'play-motion', name }),
   setForm: (form) => window.petAPI.send({ type: 'set-form', form }),
+  setSpecies: (species) => window.petAPI.send({ type: 'set-species', species }),
 };
 
-fetch('pet://app/data/manifest.json')
-  .then((r) => r.json())
-  .then(async (m) => {
-    manifest = m;
-    buildSelects(m);
-    await view.load(m);
+view.load()
+  .then(() => {
+    buildSelects(view.manifests[view.species]);
     loadingEl.style.display = 'none';
     if (state) applyState(state);
   })

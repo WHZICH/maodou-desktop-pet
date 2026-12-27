@@ -42,21 +42,21 @@ export class DollAudio {
     src.start();
   }
 
-  async playMotionVoice(motion, pitch, manifest) {
+  async playMotionVoice(motion, pitch, manifest, species = 'daer') {
     const list = manifest.motionVoices && manifest.motionVoices[motion];
     if (!list || !list.length) return;
     const idx = Math.floor(Math.random() * list.length);
     try {
-      const buf = await this._buffer(`pet://app/assets/voices/${motion}_${idx}.mp3`);
+      const buf = await this._buffer(`pet://app/assets/voices/${species}/${motion}_${idx}.mp3`);
       this._play(buf, pitch);
     } catch (err) {
       console.warn('voice failed', motion, err);
     }
   }
 
-  async playMainVoice(pitch) {
+  async playMainVoice(pitch, species = 'daer') {
     try {
-      const buf = await this._buffer('pet://app/assets/voices/main.mp3');
+      const buf = await this._buffer(`pet://app/assets/voices/${species}/main.mp3`);
       this._play(buf, pitch);
     } catch (err) {
       console.warn('main voice failed', err);

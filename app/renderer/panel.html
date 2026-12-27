@@ -78,10 +78,10 @@
   .page {
     flex: 1;
     overflow-y: auto;
-    padding: 4px 14px 14px;
+    padding: 4px 14px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .page::-webkit-scrollbar { width: 0; }
 
@@ -91,7 +91,7 @@
     box-shadow: 0 8px 20px rgba(190, 120, 10, .16);
     flex: none;
   }
-  .preview-card { padding: 16px 18px 8px; }
+  .preview-card { padding: 12px 18px 6px; }
   .preview-head {
     display: flex;
     align-items: center;
@@ -99,6 +99,74 @@
     gap: 8px;
   }
   .name-row { display: flex; align-items: center; gap: 8px; }
+  .species-picker { position: relative; display: inline-flex; align-items: center; }
+  .species-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 6px 2px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    line-height: 1.25;
+    color: #241c14;
+    cursor: pointer;
+  }
+  .species-trigger:hover { background: rgba(255, 176, 40, .18); }
+  .species-trigger .caret {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin-top: 3px;
+    transition: transform .18s ease;
+  }
+  .species-picker.open .species-trigger .caret { transform: rotate(180deg); }
+  .species-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 148px;
+    padding: 6px;
+    border-radius: 16px;
+    background: #FFFDF8;
+    box-shadow: 0 10px 26px rgba(150, 90, 10, .28), 0 0 0 1px rgba(196, 130, 30, .18);
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 30;
+  }
+  .species-picker.open .species-menu { display: flex; }
+  .species-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    border-radius: 11px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #3a2d1f;
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .species-option:hover { background: #FFF1D6; }
+  .species-option.active {
+    color: #fff;
+    background: linear-gradient(135deg, #FFB53F, #FF9A1F);
+    box-shadow: 0 3px 8px rgba(255, 150, 20, .32);
+  }
+  .species-option .check { width: 15px; height: 15px; flex: none; visibility: hidden; }
+  .species-option.active .check { visibility: visible; }
   .avatar {
     width: 52px;
     height: 52px;
@@ -108,13 +176,6 @@
     background: radial-gradient(circle at 35% 25%, #FFF8E8, #FFE6B4);
     border: 2px solid #FFFDF8;
     box-shadow: 0 2px 8px rgba(190, 120, 10, .22), 0 0 0 1px rgba(196, 130, 30, .16);
-  }
-  h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: #241c14;
   }
   .chip {
     display: inline-flex;
@@ -132,7 +193,7 @@
   }
   .chip svg { width: 13px; height: 13px; }
 
-  .stage { position: relative; height: 306px; margin-top: 2px; }
+  .stage { position: relative; height: 280px; }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
   .stage .loading {
     position: absolute;
@@ -145,7 +206,7 @@
     letter-spacing: 2px;
   }
 
-  .ctrl-card { padding: 16px 16px 13px; display: flex; flex-direction: column; gap: 12px; }
+  .ctrl-card { padding: 13px 16px 11px; display: flex; flex-direction: column; gap: 9px; }
   .tabs { display: flex; justify-content: center; gap: 8px; }
   .tab {
     border: none;
@@ -158,6 +219,7 @@
     cursor: pointer;
     font-family: inherit;
   }
+  .form-tabs .tab { font-size: 14px; padding: 5px 16px; border-radius: 10px; }
   .tab.active {
     color: #fff;
     background: linear-gradient(135deg, #FFB53F, #FF9A1F);
@@ -323,8 +385,24 @@
       <section class="card preview-card">
         <div class="preview-head">
           <div class="name-row">
-            <img class="avatar" id="formAvatar" src="pet://app/assets/avatars/normal.png" alt="">
-            <h1>帽兜娃娃</h1>
+            <img class="avatar" id="formAvatar" src="pet://app/assets/avatars/maodou_normal.png" alt="">
+            <div class="species-picker" id="speciesPicker">
+              <h1 id="petName" class="species-trigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false"><span id="petNameText">帽兜娃娃</span>
+                <svg class="caret" viewBox="0 0 16 16" fill="none">
+                  <path d="M3.5 6 8 10.5 12.5 6" stroke="#3a2d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </h1>
+              <div class="species-menu" id="speciesMenu" role="listbox" aria-label="切换精灵">
+                <button class="species-option" type="button" role="option" data-species="daer">
+                  <span>大耳帽兜</span>
+                  <svg class="check" viewBox="0 0 16 16" fill="none"><path d="M3 8.4 6.4 11.8 13 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="species-option" type="button" role="option" data-species="maodou">
+                  <span>帽兜娃娃</span>
+                  <svg class="check" viewBox="0 0 16 16" fill="none"><path d="M3 8.4 6.4 11.8 13 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
             <span class="chip">
               <svg viewBox="0 0 16 16" fill="none">
                 <path d="M8 1.6 9.7 5.6l4.3.4-3.2 2.8 1 4.2L8 10.8 4.2 13l1-4.2L2 6l4.3-.4L8 1.6z" fill="#F7E9B8"/>
@@ -335,12 +413,12 @@
         </div>
         <div class="stage">
           <canvas id="stage"></canvas>
-          <div class="loading" id="loading">帽兜娃娃加载中…</div>
+          <div class="loading" id="loading">毛豆桌宠加载中…</div>
         </div>
       </section>
 
       <section class="card ctrl-card">
-        <div class="tabs">
+        <div class="tabs form-tabs">
           <button class="tab active" data-form="normal">普通形态</button>
           <button class="tab" data-form="shiny">异色形态</button>
         </div>
