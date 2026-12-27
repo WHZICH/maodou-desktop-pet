@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, protocol, Menu, screen, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const { spawn } = require('node:child_process');
 
 const APP_DIR = __dirname;
 const SHOT = process.argv.includes('--shot');
@@ -26,14 +27,92 @@ function iconImage(species, form) {
   return img;
 }
 
+const PIN_ICON_PS = [
+  "$ErrorActionPreference = 'SilentlyContinue'",
+  "$exe = $env:PET_EXE",
+  "$icon = $env:PET_ICON + ',0'",
+  "$changed = @()",
+  "if ($env:PIN_DIR -and (Test-Path -LiteralPath $env:PIN_DIR)) {",
+  "  $wsh = New-Object -ComObject WScript.Shell",
+  "  Get-ChildItem -LiteralPath $env:PIN_DIR -Filter *.lnk | ForEach-Object {",
+  "    $lnk = $wsh.CreateShortcut($_.FullName)",
+  "    if ($lnk.TargetPath -and ($lnk.TargetPath -ieq $exe) -and ($lnk.IconLocation -ne $icon)) {",
+  "      $lnk.IconLocation = $icon",
+  "      $lnk.Save()",
+  "      $changed += $_.FullName",
+  "    }",
+  "  }",
+  "}",
+  "if ($changed.Count -gt 0) {",
+  "  Add-Type -Name PinNotifier -Namespace PetIcon -MemberDefinition @'",
+  '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SHChangeNotify(int change, uint flags, IntPtr item1, IntPtr item2);',
+  "'@",
+  "  foreach ($lnkPath in $changed) {",
+  "    $p = [Runtime.InteropServices.Marshal]::StringToHGlobalUni($lnkPath)",
+  "    try {",
+  "      [PetIcon.PinNotifier]::SHChangeNotify(1, 0x1005, $p, $p)",
+  "      [PetIcon.PinNotifier]::SHChangeNotify(0x2000, 0x1005, $p, [IntPtr]::Zero)",
+  "    } finally { [Runtime.InteropServices.Marshal]::FreeHGlobal($p) }",
+  "  }",
+  "}",
+].join('\n');
+
+let pinIconBusy = false;
+let pinIconQueued = false;
+let pinIconTimer = null;
+
+function schedulePinnedIconSync() {
+  clearTimeout(pinIconTimer);
+  pinIconTimer = setTimeout(() => {
+    pinIconTimer = null;
+    syncPinnedIcon();
+  }, 120);
+}
+
+function syncPinnedIcon() {
+  if (process.platform !== 'win32') return;
+  if (pinIconBusy) {
+    pinIconQueued = true;
+    return;
+  }
+  pinIconBusy = true;
+  const icon = petIcon(state.species, state.form);
+  const pinnedDir = path.join(app.getPath('appData'), 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar');
+  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const encoded = Buffer.from(PIN_ICON_PS, 'utf16le').toString('base64');
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    pinIconBusy = false;
+    if (pinIconQueued) {
+      pinIconQueued = false;
+      syncPinnedIcon();
+    }
+  };
+  try {
+    const child = spawn(powershell, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], {
+      env: { ...process.env, PET_EXE: process.execPath, PET_ICON: icon, PIN_DIR: pinnedDir },
+      windowsHide: true,
+      stdio: 'ignore',
+    });
+    child.on('error', done);
+    child.on('exit', done);
+  } catch {
+    done();
+  }
+}
+
 function refreshIcons() {
   const img = iconImage(state.species, state.form);
   if (alive(panelWin)) panelWin.setIcon(img);
-  if (!alive(petWin)) return;
-  petWin.setIcon(img);
-  // Windows 任务栏常缓存已有的按钮图标，重建一次任务栏按钮确保跟随切换
-  petWin.setSkipTaskbar(true);
-  petWin.setSkipTaskbar(false);
+  if (alive(petWin)) {
+    petWin.setIcon(img);
+    // Windows 任务栏常缓存已有的按钮图标，重建一次任务栏按钮确保未固定时跟随切换
+    petWin.setSkipTaskbar(true);
+    petWin.setSkipTaskbar(false);
+  }
+  schedulePinnedIconSync();
 }
 
 app.setAppUserModelId('com.maodou.pet');
@@ -596,6 +675,7 @@ if (!gotLock) {
     registerIpc();
     createPetWindow();
     createPanelWindow();
+    syncPinnedIcon();
     setInterval(triggerTick, 1000);
     if (SHOT) runShot();
   });
