@@ -210,7 +210,7 @@ document.getElementById('closeBtn').addEventListener('click', () => window.petAP
 
 canvas.addEventListener('click', (e) => {
   if (!view.hitTest(e.clientX, e.clientY)) return;
-  window.petAPI.send({ type: 'play-motion', name: motionSel.value || 'Idle' });
+  window.petAPI.send({ type: 'poke' });
 });
 
 window.petAPI.onMessage((msg) => {
