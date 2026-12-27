@@ -6,7 +6,7 @@ const APP_DIR = __dirname;
 const SHOT = process.argv.includes('--shot');
 const ICON_DIR = path.join(APP_DIR, 'assets', 'icons');
 
-const SPECIES_IDS = ['daer', 'maodou'];
+const SPECIES_IDS = ['daer', 'maodou', 'xueying'];
 
 function petIcon(species, form) {
   const sp = SPECIES_IDS.includes(species) ? species : 'daer';

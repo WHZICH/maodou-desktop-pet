@@ -10,6 +10,7 @@ const LOOP_MOTIONS = new Set([
 export const MOTION_FACE = {
   daer: { Show: 'Happy' },
   maodou: { Show: 'SleepStand' },
+  xueying: { Show: 'Happy' },
 };
 
 export function motionFace(species, motion) {
@@ -264,9 +265,11 @@ export class DollView {
     this.manifest = rig.manifest;
     this._applyForm(rig);
     rig.model.visible = true;
+    const box = this._measureIdleBox(rig);
+    this._fitCamera(box);
     this.playMotion(this.current, this.currentDir);
+    if (rig.currentAction) rig.currentAction.setEffectiveWeight(1);
     rig.mixer.update(0);
-    this._fitCamera();
     this._applyYaw();
   }
 
@@ -280,24 +283,54 @@ export class DollView {
     this._activateSpecies(info.id);
   }
 
-  _fitCamera() {
-    const model = this.rig.model;
-    model.updateMatrixWorld(true);
+  _measureIdleBox(rig) {
+    const clip = rig.clips.get('Idle');
+    const action = rig.mixer.clipAction(clip);
+    action.reset();
+    action.setEffectiveWeight(1);
+    action.play();
     const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    const samples = 8;
+    for (let s = 0; s < samples; s++) {
+      action.time = (clip.duration * s) / samples;
+      rig.mixer.update(0);
+      rig.model.updateMatrixWorld(true);
+      rig.model.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pos.count / 2500));
+        for (let i = 0; i < pos.count; i += step) {
+          o.getVertexPosition(i, v);
+          v.applyMatrix4(o.matrixWorld);
+          box.expandByPoint(v);
+        }
+      });
+    }
+    rig.mixer.stopAllAction();
+    rig.actions.clear();
+    rig.currentAction = null;
+    return box;
+  }
+
+  _fitCamera(idleBox) {
+    const model = this.rig.model;
+    if (idleBox.isEmpty()) return;
+    model.updateMatrixWorld(true);
+    const bindBox = new THREE.Box3();
     const v = new THREE.Vector3();
     model.traverse((o) => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
       const pos = o.geometry.attributes.position;
       const step = Math.max(1, Math.floor(pos.count / 900));
       for (let i = 0; i < pos.count; i += step) {
-        o.getVertexPosition(i, v);
-        v.applyMatrix4(o.matrixWorld);
-        box.expandByPoint(v);
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        bindBox.expandByPoint(v);
       }
     });
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
+    // 中心取 Idle 实际站姿，尺寸沿用绑定姿态以保持各精灵原有取景大小
+    const center = idleBox.getCenter(new THREE.Vector3());
+    const size = bindBox.isEmpty() ? idleBox.getSize(new THREE.Vector3()) : bindBox.getSize(new THREE.Vector3());
     const vFov = THREE.MathUtils.degToRad(this.camera.fov);
     const margin = 1.1;
     const distH = ((size.y * margin) / 2) / Math.tan(vFov / 2);
