@@ -186,6 +186,25 @@ const state = {
   pinned: true,
 };
 
+const APPEARANCE_FILE = 'appearance.json';
+
+function loadAppearance() {
+  try {
+    const file = path.join(app.getPath('userData'), APPEARANCE_FILE);
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (SPECIES_IDS.includes(saved.species)) state.species = saved.species;
+    if (saved.form === 'normal' || saved.form === 'shiny') state.form = saved.form;
+  } catch {}
+}
+
+function saveAppearance() {
+  try {
+    const file = path.join(app.getPath('userData'), APPEARANCE_FILE);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ species: state.species, form: state.form }));
+  } catch {}
+}
+
 function alive(w) {
   return w && !w.isDestroyed();
 }
@@ -367,6 +386,7 @@ function triggerTick() {
 function setForm(form) {
   if (form !== 'normal' && form !== 'shiny') return;
   state.form = form;
+  saveAppearance();
   refreshIcons();
   pushState();
 }
@@ -374,6 +394,7 @@ function setForm(form) {
 function setSpecies(species) {
   if (!SPECIES_IDS.includes(species)) return;
   state.species = species;
+  saveAppearance();
   refreshIcons();
   pushState();
 }
@@ -673,6 +694,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     registerProtocol();
     registerIpc();
+    loadAppearance();
     createPetWindow();
     createPanelWindow();
     syncPinnedIcon();
