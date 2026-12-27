@@ -487,6 +487,17 @@ function registerIpc() {
       case 'open-panel':
         ensurePanel();
         break;
+      case 'resize-panel':
+        if (alive(panelWin)) {
+          const b = panelWin.getBounds();
+          const wa = screen.getDisplayMatching(b).workArea;
+          const h = Math.max(480, Math.min(Math.round(Number(msg.height) || b.height), wa.height));
+          if (h !== b.height) {
+            const y = Math.min(wa.y + wa.height - h, Math.max(wa.y, Math.round(b.y + (b.height - h) / 2)));
+            panelWin.setBounds({ x: b.x, y, width: b.width, height: h });
+          }
+        }
+        break;
       case 'close-panel':
         if (alive(panelWin)) panelWin.close();
         break;

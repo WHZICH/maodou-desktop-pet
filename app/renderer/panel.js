@@ -213,4 +213,17 @@ view.load()
     loadingEl.textContent = '加载失败：' + err.message;
   });
 
+function fitPanel() {
+  const page = document.querySelector('.page');
+  const top = document.querySelector('.topbar');
+  const cs = getComputedStyle(page);
+  const gap = parseFloat(cs.rowGap) || 0;
+  let h = top.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  [...page.children].forEach((c, i) => { h += c.offsetHeight + (i ? gap : 0); });
+  window.petAPI.send({ type: 'resize-panel', height: Math.ceil(h) });
+}
+
+fitPanel();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPanel);
+
 window.petAPI.send({ type: 'hello' });
