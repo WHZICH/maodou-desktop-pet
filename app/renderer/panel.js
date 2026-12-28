@@ -21,6 +21,7 @@ const MOTION_ORDER = [
 const canvas = document.getElementById('stage');
 const motionSel = document.getElementById('motionSel');
 const faceSel = document.getElementById('faceSel');
+const facePin = document.getElementById('facePin');
 const pitch = document.getElementById('pitch');
 const pitchChip = document.getElementById('pitchChip');
 const formChipText = document.getElementById('formChipText');
@@ -115,6 +116,7 @@ function applyState(s) {
   if (motionSel.value !== s.motion) motionSel.value = s.motion;
   const faceVal = s.faceOverride || motionFace(s.species, s.motion) || '';
   if (faceSel.value !== faceVal) faceSel.value = faceVal;
+  facePin.checked = !!s.facePinned;
   if (document.activeElement !== pitch) {
     pitch.value = s.pitch;
     updatePitchUI(s.pitch);
@@ -127,6 +129,22 @@ motionSel.addEventListener('change', () => {
 
 faceSel.addEventListener('change', () => {
   window.petAPI.send({ type: 'set-face', name: faceSel.value || null });
+});
+
+facePin.addEventListener('change', () => {
+  if (!state) return;
+  if (!facePin.checked) {
+    window.petAPI.send({ type: 'set-face-pin', pinned: false });
+    return;
+  }
+  let name = faceSel.value;
+  if (!name) {
+    const manifest = view.manifests[state.species];
+    const key = motionFace(state.species, state.motion) || state.motion;
+    name = manifest && manifest.face && manifest.face[key] ? key : 'Idle';
+    if (![...faceSel.options].some((o) => o.value === name)) name = 'Idle';
+  }
+  window.petAPI.send({ type: 'set-face-pin', pinned: true, name });
 });
 
 function setSpeciesMenu(open) {

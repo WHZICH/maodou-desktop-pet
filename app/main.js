@@ -182,6 +182,7 @@ const state = {
   form: 'normal',
   motion: 'Idle',
   faceOverride: null,
+  facePinned: false,
   pitch: 0,
   pinned: true,
 };
@@ -194,6 +195,10 @@ function loadAppearance() {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (SPECIES_IDS.includes(saved.species)) state.species = saved.species;
     if (saved.form === 'normal' || saved.form === 'shiny') state.form = saved.form;
+    if (saved.facePinned === true && typeof saved.faceOverride === 'string' && saved.faceOverride) {
+      state.facePinned = true;
+      state.faceOverride = saved.faceOverride;
+    }
   } catch {}
 }
 
@@ -201,7 +206,12 @@ function saveAppearance() {
   try {
     const file = path.join(app.getPath('userData'), APPEARANCE_FILE);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ species: state.species, form: state.form }));
+    const data = { species: state.species, form: state.form };
+    if (state.facePinned && state.faceOverride) {
+      data.facePinned = true;
+      data.faceOverride = state.faceOverride;
+    }
+    fs.writeFileSync(file, JSON.stringify(data));
   } catch {}
 }
 
@@ -313,9 +323,11 @@ function playMotion(name, senderWin, opts = {}) {
   }
   pendingNext = opts.next || (name === 'Walk' ? 'Show' : null);
   state.motion = name;
-  state.faceOverride = null;
+  if (!state.facePinned) {
+    state.faceOverride = null;
+    broadcast({ type: 'face-override', name: null });
+  }
   activeDir = dir;
-  broadcast({ type: 'face-override', name: null });
   pushState();
   broadcast({ type: 'play', motion: name, dir });
   sendTo(senderWin, { type: 'voice-motion', motion: name, pitch: state.pitch, species: state.species });
@@ -437,8 +449,8 @@ function popupPetMenu(win) {
 
 function createPetWindow() {
   const { workArea } = screen.getPrimaryDisplay();
-  const W = 300;
-  const H = 320;
+  const W = 480;
+  const H = 512;
   petWin = new BrowserWindow({
     width: W,
     height: H,
@@ -538,6 +550,7 @@ function registerIpc() {
           playMotion('CallOut', petWin);
         }
         sendTo(win, { type: 'state', state });
+        sendTo(win, { type: 'face-override', name: state.faceOverride });
         sendTo(win, { type: 'play', motion: state.motion, dir: activeDir });
         break;
       case 'play-motion':
@@ -550,6 +563,23 @@ function registerIpc() {
       case 'set-face': {
         touch();
         state.faceOverride = msg.name || null;
+        if (!state.faceOverride) state.facePinned = false;
+        saveAppearance();
+        pushState();
+        broadcast({ type: 'face-override', name: state.faceOverride });
+        break;
+      }
+      case 'set-face-pin': {
+        touch();
+        if (msg.pinned) {
+          const name = msg.name || state.faceOverride;
+          if (!name) break;
+          state.facePinned = true;
+          state.faceOverride = name;
+        } else {
+          state.facePinned = false;
+        }
+        saveAppearance();
         pushState();
         broadcast({ type: 'face-override', name: state.faceOverride });
         break;

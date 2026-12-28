@@ -396,6 +396,8 @@ export class DollView {
     this.viewCenter.copy(center);
     this.rotCenter = { x: center.x - model.position.x, z: center.z - model.position.z };
     this.baseDist = dist;
+    this.maxZoom = 1;
+    this.zoom = Math.min(this.zoom, this.maxZoom);
     this._updateCamera();
     this.camera.updateProjectionMatrix();
   }
@@ -435,7 +437,7 @@ export class DollView {
 
   zoomBy(deltaY) {
     if (!this.loaded) return;
-    this.zoom = Math.max(0.45, Math.min(2.6, this.zoom * Math.exp(-deltaY * 0.0012)));
+    this.zoom = Math.max(0.45, Math.min(this.maxZoom || 2.6, this.zoom * Math.exp(-deltaY * 0.0012)));
     this._updateCamera();
   }
 
